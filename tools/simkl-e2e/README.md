@@ -7,7 +7,7 @@ The real Simkl isn't involved: no Client ID or account is needed.
   `/sync/activities`, `/sync/all-items` (full pulls, `date_from` deltas, `simkl_ids_only`), `/sync/playback`, history,
   add-to-list, and scrobble. It also serves a test playlist (7 movies, 3 series). `/__log` lists the requests the app
   made, and `/__do?what=…` changes the library as if from another app.
-- **`run.js`** opens the app in Chromium (Playwright) on port 8080 and runs 54 checks:
+- **`run.js`** opens the app in Chromium (Playwright) on port 8080 and runs 61 checks:
   - Linking with the code.
   - The first download and its ticks.
   - My List both ways.
@@ -19,6 +19,8 @@ The real Simkl isn't involved: no Client ID or account is needed.
   - The deferred "watching now" and the retried pause.
   - The 15-minute throttle and key renewal.
   - Surviving a restart, and unlink/relink.
+  - A check as soon as the app opens, and again when it comes back after a minute.
+  - An episode's place sent when the app goes to the background (watched in the credits, paused halfway).
   - No script errors.
 
   Screenshots and the app's log go to `$OUT`, by default a temporary folder.

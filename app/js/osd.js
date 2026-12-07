@@ -1001,13 +1001,17 @@
         openOsd("vod");
         var start = o.start || 0;
         stateBox.classList.add("is-on");
-        TV.player.play(o.url, {
+        var usingAlt = null;
+        var popts = {
+            // another address waiting (a replay's): the first one refused is given up at once, not after a minute of tries
+            quickFail: !!(o.alts && o.alts.length),
             live: false, start: start, rect: TV.player.FULL, uhd: /\b(4K|UHD|2160P?)\b/i.test((o.item && o.item.name) || "") || /\b(4K|UHD)\b/i.test((TV.data.catOf(o.item || {}).name) || ""),
             onReady: function () { setTimeout(applyTrackPrefs, 0); },
             onReconnect: function () { stateBox.classList.add("is-on"); tracksDone = false; },
             onBuffering: function (b) { stateBox.classList.toggle("is-on", !!b); },
             // the picture moves: no spinner and no error left over it (a slow start had shown "timeout" first)
-            onPlaying: function () { stateBox.classList.remove("is-on"); errBox.classList.remove("is-on"); if (!tracksDone) setTimeout(applyTrackPrefs, 600); tell("start"); exactStart(o); },
+            onPlaying: function () { stateBox.classList.remove("is-on"); errBox.classList.remove("is-on"); if (!tracksDone) setTimeout(applyTrackPrefs, 600); tell("start"); exactStart(o);
+                if (usingAlt && o.onAltPlays) { o.onAltPlays(usingAlt); usingAlt = null; } },
             onTime: function () { stateBox.classList.remove("is-on"); errBox.classList.remove("is-on"); if (!o.exact) exactStart(o); },
             onSubtitle: function (s) { if (subsOn && !ext) showSub(s); },
             onEnded: function () { o.ended = true; save(true); if (o.next && o.onEpisode && TV.pref("autoNext")) { var n = o.next.ep, cb = o.onEpisode; finish(true); cb(n); } else finish(); },
@@ -1015,6 +1019,16 @@
                 stateBox.classList.remove("is-on");
                 // Back in the list of a Stremio title's streams: nothing plays, the player closes
                 if (e === "cancelled") { finish(); return; }
+                // another address for the same video (a replay's other format): tried now
+                if (o.alts && o.alts.length && vod === o) {
+                    var a = o.alts.shift();
+                    usingAlt = a;
+                    if (!o.alts.length) popts.quickFail = false;
+                    if (o.onAlt) o.onAlt(a);
+                    stateBox.classList.add("is-on"); errBox.classList.remove("is-on");
+                    TV.player.play(a.url, popts);
+                    return;
+                }
                 // a format the screen cannot decode (HEVC 10-bit on a small Android box, an old Samsung…)
                 var dec = /DECOD|FORMAT_UNSUPPORTED|NOT_SUPPORTED/i.test(String(e));
                 // refused right after a video of the same provider was left (#27: Next pressed before the end)
@@ -1022,7 +1036,8 @@
                 error(dec ? T("This screen cannot decode this video.") : T("This video cannot be played."), String(e),
                       dec ? T("Try another version of it, if there is one.") : T("Try again later, or try another version if there is one."));
             }
-        });
+        };
+        TV.player.play(o.url, popts);
         // the series' (or movie's) picture for the "next episode" card: never a picture of the episode
         o.art = o.item && TV.sized(o.item.backdrop || "", "w780");
         TV.meta.lookup(o.noResume ? null : o.item).then(function (m) {
@@ -1070,6 +1085,16 @@
             if (ok && event === "stop" && D.serverHas) D.serverHas([key]);
         });
     }
+    /* APL TV sent to the background during a movie or an episode (Home pressed in the credits, the TV turned off):
+       where you are goes to Simkl now, as stopping would send it (finished: watched). Watching on afterwards changes
+       nothing: the stop at the end is sent as usual (Simkl takes the same one twice as one). */
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden || mode !== "vod" || !vod || vod.told !== "start" || vod.noResume) return;
+        save(false);
+        var dur = TV.player.duration(), pos = TV.player.position();
+        if (!dur || pos < 5 || !TV.simkl || !TV.simkl.scrobble) return;
+        TV.simkl.scrobble("stop", vod, pos, dur, !!vod.ended || (D.finished ? D.finished(pos, dur, !vod.ep) : pos > dur * 0.94));
+    });
     /* Where you are, every 10 s. Finished (past 94 %): marked watched; an episode's series then waits on the next one */
     function save(ended) {
         if (!vod || vod.noResume) return;

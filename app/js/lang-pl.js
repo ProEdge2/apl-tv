@@ -1152,7 +1152,7 @@ window.TV_LANG_PL = {
     "Linked {d}": "Połączono {d}",
     "Sync Now": "Synchronizuj teraz",
     "Syncing…": "Synchronizacja…",
-    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself when it starts, when it comes back to the screen and when Home opens, at most every 15 minutes.": "Pyta Simkl, co się zmieniło, i wysyła to, co zmieniło się tutaj. APL TV robi to też samo przy starcie, po powrocie na ekran i przy otwarciu Strony głównej, najczęściej co 15 minut.",
+    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself as soon as it starts or comes back to the screen, and when Home opens (at most every 15 minutes).": "Pyta Simkl, co się zmieniło, i wysyła to, co zmieniło się tutaj. APL TV robi to też samo zaraz po starcie lub powrocie na ekran oraz przy otwarciu Strony głównej (najczęściej co 15 minut).",
     "Syncing with Simkl…": "Synchronizacja z Simkl…",
     "Simkl does not answer right now ({e}).": "Simkl teraz nie odpowiada ({e}).",
     "Synced with Simkl": "Zsynchronizowano z Simkl",
@@ -1181,5 +1181,14 @@ window.TV_LANG_PL = {
     "Simkl does not accept this Client ID. It must be an app of the type “TV, devices & command line”.": "Simkl nie akceptuje tego Client ID. Musi to być aplikacja typu „TV, devices & command line”.",
     /* 1.4.17: playback start time */
     "Time to Start": "Czas uruchomienia",
-    "{n} s": "{n} s"
+    "{n} s": "{n} s",
+    /* The Guide tab can go (#48) */
+    "Guide Tab": "Karta Przewodnik",
+    "The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on.": "Karta Przewodnik TV na górnym pasku. Wyłączona: znika; telewizja na żywo i odtwarzacz nadal pokazują, co leci.",
+    /* Screen off on LG (#49), a playlist's user agent */
+    "Turn the Screen Off": "Wyłącz ekran",
+    "User Agent": "User agent",
+    "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "Nazwa, którą APL TV podaje serwerowi dostawcy, dla jego list i strumieni. Puste: automatycznie (APL TV próbuje nazw odtwarzaczy, jeśli serwer ją odrzuci).",
+    /* 1.4.19: a series opened before its episodes are known */
+    "This series has no episodes yet.": "Ten serial nie ma jeszcze odcinków."
 };

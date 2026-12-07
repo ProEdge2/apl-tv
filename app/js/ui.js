@@ -252,8 +252,10 @@
         if (!this._step && this.cards.length > 1 && this.cards[1].offsetLeft > this.cards[0].offsetLeft) this._step = this.cards[1].offsetLeft - this.cards[0].offsetLeft;
         return this._step || (this.cardW() + this.gap);
     };
-    Strip.prototype.lazy = function () {
-        var w = this.cardW() + this.gap, first = Math.floor(this.scroll / w) - 1, last = first + Math.ceil(this.width / w) + 3;
+    /* The covers on screen and a few more; the row you are moving along (ahead > 0, a SHIELD): a screen further, so
+       the next covers are there when they come into view */
+    Strip.prototype.lazy = function (ahead) {
+        var w = this.cardW() + this.gap, first = Math.floor(this.scroll / w) - 1, last = first + Math.ceil(this.width / w) + 3 + (ahead || 0);
         for (var i = Math.max(0, first); i < Math.min(this.cards.length, last); i++) {
             var c = this.cards[i];
             if (c._art && !c._loaded) { c._loaded = true; c._art(); }
@@ -261,7 +263,8 @@
     };
     Strip.prototype.focus = function (i, silent) {
         if (!this.cards.length) return;
-        if (i >= this.cards.length - 4) this.grow(i + 9);
+        var more = TV.FAST && this.active ? 7 : 0;
+        if (i >= this.cards.length - 4 - more) this.grow(i + 9 + more);
         i = TV.clamp(i, 0, this.cards.length - 1);
         var c = this.cards[i];
         /* Where the card is: the step from one card to the next measured once per row (on TVs without flex gap,
@@ -275,7 +278,8 @@
         if (x - this.scroll + w > right) this.scroll = x + w - right;
         if (x - this.scroll < 0) this.scroll = x;
         this.strip.style.transform = "translateX(" + (-this.scroll) + "px)";
-        this.lazy();
+        this.lazy(more);
+        if (this.active) ahead(this.items[i]);
         if (!silent) this.onFocus(i, this.items[i], c);
     };
     Strip.prototype.setActive = function (on) {
@@ -302,6 +306,7 @@
         this.cols = opts.cols || 7;
         this.cw = opts.cw || 256; this.ch = opts.ch || 440;
         this.make = opts.make;
+        this.artOf = opts.artOf || (opts.make === TV.card.poster ? TV.card.posterArt : null);
         this.onFocus = opts.onFocus || function () {};
         this.items = []; this.index = 0; this.scroll = 0; this.active = false; this.cards = {}; this.marked = -1; this.spare = null;
         this.viewH = opts.viewH || 840;
@@ -322,7 +327,15 @@
         this.fill(seeFirst, seeLast);
         var self = this;
         TV.uncalm(this.spare);
-        this.spare = TV.calm(function () { self.fillSlowly(Math.max(0, seeFirst - 2), seeLast + 3); }, 320);
+        this.spare = TV.calm(function () { self.fillSlowly(Math.max(0, seeFirst - 2), seeLast + 3); }, TV.FAST ? 120 : 320);
+        /* The covers of the rows that come next (and the one before), fetched now, without making their cards: they
+           are in the screen's cache when their cards are made */
+        if (this.artOf && TV.FAST) {
+            var urls = [], lastI = Math.min(this.items.length, (seeLast + 4) * this.cols), j;
+            for (j = seeLast * this.cols; j < lastI; j++) urls.push(this.artOf(this.items[j]));
+            for (j = Math.max(0, seeFirst - 1) * this.cols; j < seeFirst * this.cols; j++) urls.push(this.artOf(this.items[j]));
+            artAhead(urls);
+        }
         TV.lift(this.cards[this.index]);
         if (this.cards[this.marked]) this.cards[this.marked].classList.remove("is-focused");
         if (this.cards[this.index]) this.cards[this.index].classList.toggle("is-focused", this.active);
@@ -338,9 +351,9 @@
         (function step() {
             if (self.gen !== gen) return;
             var n = 0;
-            if (Date.now() - TV.keyAt < 300) return;       // a new move started: the next draw goes on
+            if (Date.now() - TV.keyAt < (TV.FAST ? 120 : 300)) return;       // a new move started: the next draw goes on
             if (TV.mark) TV.mark("spare");
-            while (todo.length && n < 2) { var j = todo.shift(); if (!self.cards[j]) { self.fill(Math.floor(j / self.cols), Math.floor(j / self.cols) + 1, false, j); n++; } }
+            while (todo.length && n < (TV.FAST ? 7 : 2)) { var j = todo.shift(); if (!self.cards[j]) { self.fill(Math.floor(j / self.cols), Math.floor(j / self.cols) + 1, false, j); n++; } }
             if (todo.length) requestAnimationFrame(step);
         })();
     };
@@ -368,6 +381,7 @@
         i = TV.clamp(i, 0, this.items.length - 1);
         var t0 = Date.now(), had = Object.keys(this.cards).length;
         this.index = i; this.draw();
+        if (this.active) ahead(this.items[i]);
         this.onFocus(i, this.items[i], this.cards[i]);
         if (TV.DEV && Date.now() - t0 > 12) TV.log("grid move " + (Date.now() - t0) + " ms, cards " + had + " -> " + Object.keys(this.cards).length);
         return true;
@@ -419,6 +433,45 @@
     Grid.prototype.cardAt = function (i) { return this.cards[i]; };
     TV.Grid = Grid;
 
+    /* ---------- covers fetched ahead, and a title's page asked ahead ----------
+       artAhead(urls): pictures fetched without being shown, three at a time, so they do not hold up the covers on screen;
+       a new list replaces the one waiting (the place you moved to counts, not the one you left). The last ones are held,
+       so the screen keeps them in memory until their cards are made. */
+    var aheadQ = [], aheadOn = 0, aheadSeen = {}, aheadSeenN = 0, aheadHeld = [];
+    function artAhead(urls, first) {
+        urls = urls.filter(function (u) { return u && !aheadSeen[u]; });
+        aheadQ = first ? urls.concat(aheadQ) : urls;       // first: before the ones waiting, which stay
+        artPump();
+    }
+    function artPump() {
+        while (aheadOn < 3 && aheadQ.length) {
+            var u = aheadQ.shift();
+            if (aheadSeen[u]) continue;
+            if (aheadSeenN > 4000) { aheadSeen = {}; aheadSeenN = 0; }
+            aheadSeen[u] = 1; aheadSeenN++; aheadOn++;
+            var im = new Image();
+            try { im.fetchPriority = "low"; } catch (e) {}
+            im.onload = im.onerror = function () { aheadOn--; artPump(); };
+            im.src = u;
+            aheadHeld.push(im);
+            if (aheadHeld.length > 60) aheadHeld.shift();
+        }
+    }
+    TV.artAhead = artAhead;
+    /* A title's cover focused for a moment (a row, the grid): its page asked ahead (js/data.js infoAhead), so OK opens
+       it complete */
+    var aheadT = 0;
+    function ahead(item) {
+        clearTimeout(aheadT);
+        if (!item || (item.kind !== "movie" && item.kind !== "series") || !TV.data || !TV.data.infoAhead) return;
+        aheadT = setTimeout(function () {
+            TV.data.infoAhead(item);
+            // its page's backdrop and title logo too (a SHIELD): the page opens with its picture
+            var m = TV.FAST && TV.meta.enabled() ? TV.meta.known(item) : null;
+            if (TV.FAST) artAhead([TV.sized((m && m.backdrop) || item.backdrop, "w1280"), m && m.logo], true);
+        }, 450);
+    }
+
     /* ---------- cards ---------- */
     function putArt(node, im) {
         var old = node.querySelector(".card__img");
@@ -449,6 +502,13 @@
         };
     }
     TV.card = {
+        /* The picture a poster card shows first: the provider's cover, else the one TMDB already gave */
+        posterArt: function (item) {
+            if (!item) return "";
+            if (item.poster) return TV.sized(item.poster, "w342");
+            var m = TV.meta.enabled() ? TV.meta.known(item) : null;
+            return m && m.poster ? TV.sized(m.poster, "w342") : "";
+        },
         poster: function (item) {
             var c = el("div", "card card--poster"), art = el("div", "card__art");
             art.appendChild(el("div", "card__fallback", esc(item.title || item.name)));

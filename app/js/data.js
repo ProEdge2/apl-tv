@@ -146,9 +146,11 @@
             out.movies.cats = catList(r[0], src.id, "movie");
             (r[1] || []).forEach(function (m) {
                 if (!m || S.isSeparator(m.name)) return;
-                var t = S.title(m.name);
+                var t = S.title(m.name), tm = parseInt(m.tmdb || m.tmdb_id, 10);
                 out.movies.items.push({
-                    id: src.id + "|m" + m.stream_id, src: src.id, sid: m.stream_id, kind: "movie", name: m.name, title: t.title !== m.name ? t.title : undefined, year: t.year || yearOf(m.year || m.releaseDate || m.release_date),
+                    // the provider's year first, then one in the name (#60); its TMDB id kept, to tell a remake of the same name (#61)
+                    id: src.id + "|m" + m.stream_id, src: src.id, sid: m.stream_id, kind: "movie", name: m.name, title: t.title !== m.name ? t.title : undefined, year: yearOf(m.year || m.releaseDate || m.release_date) || t.year,
+                    tmdb: tm > 0 ? tm : undefined,
                     poster: m.stream_icon || "", cat: src.id + ":" + m.category_id, rating: parseFloat(m.rating) || 0, added: parseInt(m.added, 10) || 0, ext: m.container_extension || "mp4"
                 });
             });
@@ -459,7 +461,7 @@
     var FIELDS = {
         live: ["id", "sid", "url", "num", "name", "raw", "q", "key", "logo", "cat", "epg", "arch", "cx", "cs"],
         // srvDone (watched on your Jellyfin or Emby server) last: the other sources' rows end before it, no bigger
-        movies: ["id", "sid", "url", "name", "title", "year", "poster", "cat", "rating", "added", "ext", "srvDone"],
+        movies: ["id", "sid", "url", "name", "title", "year", "poster", "cat", "rating", "added", "ext", "srvDone", "tmdb"],
         series: ["id", "seriesId", "name", "title", "year", "poster", "cat", "rating", "added", "backdrop", "eps"]
     };
     var PICS = { logo: 1, poster: 1, backdrop: 1 };
@@ -1313,6 +1315,9 @@
                 cands.forEach(function (x) {
                     if (used[x.id]) return;
                     if (r.y && x.year && Math.abs(x.year - r.y) > 1) return;
+                    // the provider says which TMDB title it is: another film of the same name is not this one (#61: Lady and
+                    // the Tramp of 1955 opened the 2019 remake from its director's row)
+                    if (r.id && x.tmdb && +x.tmdb !== +r.id) return;
                     used[x.id] = 1; hits.push(x);
                 });
                 if (!hits.length) {
@@ -1507,6 +1512,88 @@
         });
     }
 
+    /* ---------- a title's page from an Xtream server, kept ----------
+       What get_vod_info and get_series_info answer (the plot, the length, the seasons and episodes) is kept on this
+       screen (IndexedDB, and the last ones in memory): the title's page then opens complete at once, Play S1 E1 included,
+       instead of showing My List alone until the server answers. It is asked again in the background when older than
+       INFO_FRESH, and the page is drawn again only if the server says something else. While a cover stays focused, its
+       page is asked ahead (infoAhead): it is usually there before OK. Kept as text, so each page gets its own copy. */
+    var INFO_FRESH = 10 * 60000, INFO_KEEP = 30 * 86400000, INFO_MAX = 400, INFO_MEM = 40;
+    var infoMem = {}, infoMemKeys = [], infoAsking = {};
+    function infoKeyOf(item) { return "pinfo:" + item.id; }
+    function keepsInfo(item) {
+        var src = item && !item.eps && (item.kind === "movie" || item.kind === "series") ? sourceOf(item) : null;
+        return !!src && src.type === "xtream" && (item.kind === "movie" ? !!item.sid : !!item.seriesId);
+    }
+    function infoRemember(k, e) {
+        if (!infoMem[k]) { infoMemKeys.push(k); if (infoMemKeys.length > INFO_MEM) delete infoMem[infoMemKeys.shift()]; }
+        infoMem[k] = e;
+    }
+    function infoKept(item) {
+        var k = infoKeyOf(item);
+        if (infoMem[k]) return Promise.resolve(infoMem[k]);
+        return TV.idb.get(k).then(function (e) {
+            if (!e || typeof e.json !== "string" || Date.now() - e.at > INFO_KEEP) return null;
+            infoRemember(k, e);
+            return e;
+        }, function () { return null; });
+    }
+    /* The server's answer, asked once at a time per title (the cover focused, then OK: one request), and kept */
+    function infoAsk(item) {
+        var k = infoKeyOf(item);
+        if (infoAsking[k]) return infoAsking[k];
+        var p = (item.kind === "movie" ? vodInfo(item) : seriesInfo(item)).then(function (info) {
+            delete infoAsking[k];
+            var full = info && (item.kind === "movie" ? info.info : Object.keys(info.seasons || {}).length);
+            if (!full) return { info: info, json: null };
+            var json = JSON.stringify(info), e = { at: Date.now(), json: json };
+            infoRemember(k, e);
+            TV.idb.set(k, e);
+            var idx = TV.load("infoKept", {}) || {};
+            idx[k] = e.at;
+            var ks = Object.keys(idx);
+            if (ks.length > INFO_MAX) {
+                ks.sort(function (a, b) { return idx[a] - idx[b]; }).slice(0, ks.length - INFO_MAX + 50).forEach(function (o) { delete idx[o]; TV.idb.del(o); });
+            }
+            TV.save("infoKept", idx);
+            return { info: info, json: json };
+        }, function (err) { delete infoAsking[k]; throw err; });
+        infoAsking[k] = p;
+        return p;
+    }
+    /* cb(info, kept): what this screen kept, at once (kept true), then the server's answer when it is new or differs.
+       Not kept (an M3U, Stalker, Plex…): the provider's answer only, as before. Rejects when nothing came at all. */
+    function titleInfo(item, cb) {
+        if (!keepsInfo(item)) return (item.kind === "movie" ? vodInfo(item) : seriesInfo(item)).then(function (info) { cb(info, false); });
+        return infoKept(item).then(function (e) {
+            var had = null;
+            if (e) { try { had = JSON.parse(e.json); } catch (x) { had = null; } }
+            if (had) cb(had, true);
+            if (had && Date.now() - e.at < INFO_FRESH) return;
+            return infoAsk(item).then(function (r) {
+                if (!had || (r.json && r.json !== e.json)) cb(r.info, false);
+            }, function (err) {
+                if (!had) throw err;
+                TV.log("title info kept, the server did not answer: " + ((err && err.message) || err));
+            });
+        });
+    }
+    /* A cover focused for a moment: its page asked ahead, one at a time (the last one focused waits its turn) */
+    var aheadBusy = false, aheadNext = null;
+    function infoAhead(item) {
+        if (!keepsInfo(item)) return;
+        if (aheadBusy) { aheadNext = item; return; }
+        aheadBusy = true;
+        infoKept(item).then(function (e) {
+            if (e && Date.now() - e.at < INFO_FRESH) return;
+            return infoAsk(item).then(null, function () {});
+        }).then(function () {
+            aheadBusy = false;
+            var n = aheadNext; aheadNext = null;
+            if (n) infoAhead(n);
+        });
+    }
+
     /* "Show - S01E02 - The Title" -> "The Title"; nothing left -> "" (the page says "Episode 2") */
     function epTitle(t, item) {
         t = String(t || "");
@@ -1590,6 +1677,15 @@
 
     restoreThemes();            // the titles already known for your hidden themes, before anything is drawn
     TV.data = {
+        // the User Agent you gave a playlist (Settings), for the requests and streams of its server
+        uaOfHost: function (h) {
+            var l = sources();
+            for (var i = 0; i < l.length; i++) {
+                var s = l[i], m = !s.off && s.ua && /^https?:\/\/([^\/?#]+)/i.exec(String(s.server || s.url || ""));
+                if (m && m[1].toLowerCase() === h) return s.ua;
+            }
+            return "";
+        },
         sources: sources, addSource: addSource, removeSource: removeSource, updateSource: updateSource, normServer: normServer, xtreamFromUrl: xtreamFromUrl,
         loadSource: loadSource, finished: finished, start: start, refresh: refresh, prefold: prefold, big: function () { return Object.keys(cats).some(function (k) { return big(cats[k]); }); }, loadingOf: function (id) { return loading[id] || null; }, catalogOf: function (id) { return cats[id] || null; }, onChange: onChange, rebuild: rebuild, xAuth: xAuth, regroup: function () { groupCache = {}; },
         stillComing: function (id) { return !!behind[id]; },
@@ -1604,7 +1700,7 @@
         forget: forget, resumeChanged: resumeChanged, syncResumes: syncResumes, serverHas: serverHas,
         isHidden: isHidden, setHidden: setHidden, preferVersion: preferVersion, setCatOff: setCatOff, setGroupOff: setGroupOff, groupLabel: groupLabel, editData: editData, renameChannel: renameChannel, applyPhoneEdit: applyPhoneEdit, offGroups: offGroups, offCats: offCats, hiddenList: hiddenList, unhide: unhide, isChanHidden: isChanHidden, setChanHidden: setChanHidden, hiddenChanList: hiddenChanList, unhideChan: unhideChan, versionKey: versionKey,
         buildThemes: buildThemes, checkTheme: checkTheme, themesOn: themesOn, catNameHidden: catNameHidden,
-        itemsIn: itemsIn, vodUrl: vodUrl, vodInfo: vodInfo, seriesInfo: seriesInfo, search: search,
+        itemsIn: itemsIn, vodUrl: vodUrl, vodInfo: vodInfo, seriesInfo: seriesInfo, titleInfo: titleInfo, infoAhead: infoAhead, search: search,
         xApi: xApi, parseM3U: parseM3U, pack: pack, unpack: unpack, findTitles: findTitles, titleIndex: titleIndex, genreItems: genreItems,
         genreReady: function (kind, gid) { return !!genreLists[kind + ":" + gid]; }, topReady: function (kind) { return !!topLists[kind]; }
     };

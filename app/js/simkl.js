@@ -33,6 +33,7 @@
     var TEST = (TV.PREVIEW || TV.DEV) && TV.load("simklTest", "") || "";
     var API = TEST || "https://api.simkl.com";
     var POLL_MS = 15 * 60000;            // Simkl asks apps to check at most every 15 to 30 minutes
+    var OPEN_MS = 60000;                 // APL TV opened or back in front: checked if the last check is a minute old
     var FAIL_MS = 5 * 60000;             // no answer: not asked again before 5 minutes
     var FULL_MS = 7 * 86400000;          // the whole library asked again once a week, in case anything drifted
     var SLACK = 2 * 60000;               // the TV's clock and Simkl's may differ a little
@@ -546,11 +547,13 @@
 
     /* ---------- from Simkl to APL TV ---------- */
     var syncing = null, lastCheck = 0, failUntil = 0, lastError = "";
-    /* Checked (and pulled when something moved): at most every 15 minutes unless asked (Settings, linking) */
+    /* Checked (and pulled when something moved): at most every 15 minutes unless asked (Settings, linking: true).
+       "open": APL TV started or came back in front (you may have watched something elsewhere meanwhile): checked if
+       the last check is a minute old, and what waits to be sent goes at once. */
     function sync(force) {
         if (!linked()) return Promise.resolve(false);
         if (syncing) return syncing;
-        if (!force && (Date.now() - lastCheck < POLL_MS || Date.now() < failUntil)) return Promise.resolve(false);
+        if (force !== true && (Date.now() - lastCheck < (force === "open" ? OPEN_MS : POLL_MS) || Date.now() < failUntil)) return Promise.resolve(false);
         lastCheck = Date.now();
         if (force) retryAt = 0;
         syncing = load().then(function () { return flush().catch(noop); }).then(pull).then(function (got) {
@@ -827,18 +830,23 @@
     }
 
     /* ---------- when ---------- */
-    // start-up: your Simkl ticks before anything is drawn, then a check once the catalog is there
+    // start-up: your Simkl ticks before anything is drawn, then a check as soon as the catalog is there (a check
+    // made before it, by Home, is put on the catalog's titles instead)
     if (account()) load();
     var started = false;
     var inboundSoon = TV.debounce(function () { inbound(); }, 3000);
     D.onChange(function (what) {
         if (what !== "catalog" || !linked()) return;
         tmIndex = null;
-        if (!started) { started = true; setTimeout(function () { sync(); }, 8000); return; }
+        if (!started) {
+            started = true;
+            setTimeout(function () { if (Date.now() - lastCheck < OPEN_MS) inbound(); else sync("open"); }, 1500);
+            return;
+        }
         inboundSoon();                  // a playlist refreshed or added: its titles may be the ones Simkl has
     });
-    // back to the front (the TV woke up, APL TV opened again): a check, if the last one is 15 minutes old
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && started) sync(); });
+    // back to the front (the TV woke up, APL TV opened again): a check, if the last one is a minute old
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && started) sync("open"); });
 
     TV.simkl = {
         clientId: clientId, setClientId: function (v) { TV.save("simklClientId", String(v || "").replace(/\s+/g, "")); },

@@ -1115,7 +1115,7 @@ window.TV_LANG_IT = {
     "Linked {d}": "Collegato il {d}",
     "Sync Now": "Sincronizza ora",
     "Syncing…": "Sincronizzazione…",
-    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself when it starts, when it comes back to the screen and when Home opens, at most every 15 minutes.": "Chiede a Simkl cosa è cambiato e gli invia ciò che è cambiato qui. APL TV lo fa anche da solo all'avvio, quando torna sullo schermo e quando si apre la Home, al massimo ogni 15 minuti.",
+    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself as soon as it starts or comes back to the screen, and when Home opens (at most every 15 minutes).": "Chiede a Simkl cosa è cambiato e gli invia ciò che è cambiato qui. APL TV lo fa anche da solo appena si avvia o torna sullo schermo, e quando si apre la Home (al massimo ogni 15 minuti).",
     "Syncing with Simkl…": "Sincronizzazione con Simkl…",
     "Simkl does not answer right now ({e}).": "Simkl non risponde in questo momento ({e}).",
     "Synced with Simkl": "Sincronizzato con Simkl",
@@ -1144,5 +1144,14 @@ window.TV_LANG_IT = {
     "Simkl does not accept this Client ID. It must be an app of the type “TV, devices & command line”.": "Simkl non accetta questo Client ID. Deve essere un'app del tipo «TV, devices & command line».",
     /* 1.4.17: playback start time */
     "Time to Start": "Tempo di avvio",
-    "{n} s": "{n} s"
+    "{n} s": "{n} s",
+    /* The Guide tab can go (#48) */
+    "Guide Tab": "Scheda Guida",
+    "The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on.": "La scheda Guida TV nella barra in alto. Disattivata: sparisce; la TV in diretta e il lettore mostrano ancora cosa va in onda.",
+    /* Screen off on LG (#49), a playlist's user agent */
+    "Turn the Screen Off": "Spegni lo schermo",
+    "User Agent": "User agent",
+    "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "Il nome che APL TV dà al server del tuo provider, per le sue liste e i suoi flussi. Vuoto: automatico (APL TV prova i nomi dei lettori se il server lo rifiuta).",
+    /* 1.4.19: a series opened before its episodes are known */
+    "This series has no episodes yet.": "Questa serie non ha ancora episodi."
 };

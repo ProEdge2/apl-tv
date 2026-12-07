@@ -70,18 +70,20 @@
     /* TV.later(fn): a small screen update that can wait (a rating, a year, a picture arriving) is made
        between moves, six at most per frame, instead of at the moment it arrives */
     var laterQ = [], laterWait = false;
+    /* A SHIELD (TV.FAST): after 70 ms of stillness rather than 220, 14 a frame rather than 6 (a screen of covers at once) */
+    function laterMs() { return TV.FAST ? 70 : 220; }
     function laterKick() {
         if (laterWait) return;
         laterWait = true;
-        TV.calm(function () { requestAnimationFrame(laterRun); }, 220);
+        TV.calm(function () { requestAnimationFrame(laterRun); }, laterMs());
     }
     function laterRun() {
         laterWait = false;
         if (!laterQ.length) return;
-        if (Date.now() - TV.keyAt < 220) { laterKick(); return; }
+        if (Date.now() - TV.keyAt < laterMs()) { laterKick(); return; }
         if (TV.mark) TV.mark("later");
-        var t0 = Date.now(), n = 0;
-        while (laterQ.length && n < 6 && Date.now() - t0 < 6) { n++; try { laterQ.shift()(); } catch (e) {} }
+        var t0 = Date.now(), n = 0, most = TV.FAST ? 14 : 6, budget = TV.FAST ? 10 : 6;
+        while (laterQ.length && n < most && Date.now() - t0 < budget) { n++; try { laterQ.shift()(); } catch (e) {} }
         if (laterQ.length) { laterWait = true; requestAnimationFrame(laterRun); }
     }
     TV.later = function (fn) { laterQ.push(fn); laterKick(); };

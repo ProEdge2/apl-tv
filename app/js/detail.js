@@ -15,6 +15,7 @@
     var root, inner, bgEl, item = null, meta = null, btnNav = null, zone = "btns", zones = ["btns"], isOpen = false, token = 0;
     var seasons = {}, seasonKeys = [], seasonIndex = 0, seasonEls = [], seasonRow = null, epStrip = null, tmdbTv = 0;
     var certInfo = null, mainEl, sectionEl, castStrip = null, castEl = null, extras = [], extraLists = {}, onCloseCb = null, history = [], lastClosed = null;
+    var infoWait = false, playWanted = false;        // the provider's info not there yet; Play pressed meanwhile
 
     function build() {
         root = TV.$("detail");
@@ -58,6 +59,7 @@
         else if (opts.push && item && !isOpen && lastClosed) history.push(lastClosed);
         else if (!opts.push && !opts.back) history = [];
         item = it; meta = null; certInfo = null; seasons = {}; seasonKeys = []; seasonIndex = 0; epStrip = null; castStrip = null; extras = []; extraLists = {}; zone = "btns"; tmdbTv = 0;
+        infoWait = true; playWanted = false;
         var my = ++token;
         isOpen = true;
         root.classList.add("is-open");
@@ -71,7 +73,7 @@
         // Stremio: a movie's streams join its Versions (a title of the playlist is found in Stremio by its IMDb id, from TMDB)
         stremioFor(it, null, my);
         // TMDB at once: usually already known from the covers, so the page is complete in its first frame
-        TV.meta.lookup(it, it._ref && it._ref.id).then(function (m) {
+        TV.meta.lookup(it, (it._ref && it._ref.id) || it.tmdb).then(function (m) {
             if (my !== token || !m || meta) return;
             meta = m;
             stremioFor(it, m, my);
@@ -81,46 +83,76 @@
             loadExtras(my);
             if (TV.DEV) TV.log("detail complete in " + (Date.now() - t0) + " ms");
         });
-        var provider = it.kind === "movie" ? D.vodInfo(it) : D.seriesInfo(it);
-        provider.then(function (info) {
-            if (my !== token) return null;
-            var tmdbId = 0;
-            if (it.kind === "movie" && info && info.info) {
-                tmdbId = parseInt(info.info.tmdb_id, 10) || 0;
-                it._plot = info.info.plot || info.info.description || "";
-                it._dur = parseInt(info.info.duration_secs, 10) || 0;
-                if (!it.backdrop && info.info.backdrop_path && info.info.backdrop_path[0]) { it.backdrop = info.info.backdrop_path[0]; setBg(it.backdrop); }
-            }
-            if (it.kind === "series" && info) {
-                seasons = info.seasons || {};
-                if (it._imdb) setTimeout(function () { addStremioEps(it, my); }, 0);
-                seasonKeys = Object.keys(seasons).filter(function (k) { return seasons[k].length; }).sort(function (a, b) { return a - b; });
-                tmdbId = parseInt(info.info && (info.info.tmdb || info.info.tmdb_id), 10) || 0;
-                if (!it.plot && info.info && info.info.plot) it.plot = info.info.plot;
-                var start = startEp();
-                if (start) seasonKeys.forEach(function (k, i) { if (seasons[k].indexOf(start.ep) >= 0) seasonIndex = i; });
-                // another version chosen during an episode (its sound in your language): the same episode, where it was
-                if (opts.playEp) {
-                    var want = opts.playEp, found = null;
-                    seasonKeys.forEach(function (k, i) { (seasons[k] || []).forEach(function (e) { if (!found && +e.season === +want.season && +e.episode === +want.episode) { found = e; seasonIndex = i; } }); });
-                    opts.playEp = null;
-                    if (found) setTimeout(function () { if (my === token) playEp(found, want.pos); }, 0);
-                    else TV.toast(T("This episode is not in that version."));
-                }
-            }
+        /* The provider's page of the title (plot, length, seasons and episodes): what this screen kept of it at once,
+           then the server's answer if it says something else (js/data.js titleInfo). Until the first one, a series shows
+           Play already; pressed then, it plays as soon as the episodes are known. */
+        var askedTmdb = -1;
+        D.titleInfo(it, function (info, kept) {
+            if (my !== token) return;
+            var again = !infoWait;
+            infoWait = false;
+            var tmdbId = useInfo(it, info, opts, my, again);
+            if (TV.DEV) TV.log("detail: " + (kept ? "kept" : "server") + " info in " + (Date.now() - t0) + " ms");
+            if (playWanted) { playWanted = false; playFirst(); }
             drawSoon();
-            return meta && (!tmdbId || meta.tmdbId === tmdbId) ? meta : TV.meta.lookup(it, tmdbId);
-        }).then(function (m) {
-            if (my !== token || !m) return;
-            var changed = m !== meta;
-            meta = m;
-            if (it.kind === "series") tmdbTv = m.tmdbId;
-            if (changed && m.backdrop) setBg(m.backdrop);
-            if (changed) { drawSoon(); extraLists = {}; loadExtras(my); }
-            stremioFor(it, m, my);
-            if (it.kind === "series") enrichSeason();
-        }).catch(function (e) { TV.log("detail: " + e.message); });
+            if (tmdbId === askedTmdb || (again && !tmdbId)) { if (again && it.kind === "series" && tmdbTv) enrichSeason(); return; }
+            askedTmdb = tmdbId;
+            (meta && (!tmdbId || meta.tmdbId === tmdbId) ? Promise.resolve(meta) : TV.meta.lookup(it, tmdbId)).then(function (m) {
+                if (my !== token || !m) return;
+                var changed = m !== meta;
+                meta = m;
+                if (it.kind === "series") tmdbTv = m.tmdbId;
+                if (changed && m.backdrop) setBg(m.backdrop);
+                if (changed) { drawSoon(); extraLists = {}; loadExtras(my); }
+                stremioFor(it, m, my);
+                if (it.kind === "series") enrichSeason();
+            });
+        }).catch(function (e) {
+            TV.log("detail: " + ((e && e.message) || e));
+            if (my !== token || !infoWait) return;
+            infoWait = false;
+            if (playWanted) { playWanted = false; TV.toast(T("The server does not answer. Check its address and that it is on.")); }
+            drawSoon();
+        });
         onCloseCb = opts.onClose || null;
+    }
+    /* The provider's info put on the page; again (a second answer, the server's after the kept one): the season you
+       are on stays. Returns the title's TMDB id when the provider gives it. */
+    function useInfo(it, info, opts, my, again) {
+        var tmdbId = 0;
+        if (it.kind === "movie" && info && info.info) {
+            tmdbId = parseInt(info.info.tmdb_id, 10) || 0;
+            it._plot = info.info.plot || info.info.description || "";
+            it._dur = parseInt(info.info.duration_secs, 10) || 0;
+            if (!it.backdrop && info.info.backdrop_path && info.info.backdrop_path[0]) { it.backdrop = info.info.backdrop_path[0]; setBg(it.backdrop); }
+        }
+        if (it.kind === "series" && info) {
+            var onKey = again ? seasonKeys[seasonIndex] : null;
+            seasons = info.seasons || {};
+            if (it._imdb) setTimeout(function () { if (my === token) addStremioEps(it, my); }, 0);
+            seasonKeys = Object.keys(seasons).filter(function (k) { return seasons[k].length; }).sort(function (a, b) { return a - b; });
+            tmdbId = parseInt(info.info && (info.info.tmdb || info.info.tmdb_id), 10) || 0;
+            if (!it.plot && info.info && info.info.plot) it.plot = info.info.plot;
+            seasonIndex = 0;
+            var start = startEp();
+            if (onKey !== null && seasonKeys.indexOf(onKey) >= 0) seasonIndex = seasonKeys.indexOf(onKey);
+            else if (start) seasonKeys.forEach(function (k, i) { if (seasons[k].indexOf(start.ep) >= 0) seasonIndex = i; });
+            // another version chosen during an episode (its sound in your language): the same episode, where it was
+            if (opts.playEp) {
+                var want = opts.playEp, found = null;
+                seasonKeys.forEach(function (k, i) { (seasons[k] || []).forEach(function (e) { if (!found && +e.season === +want.season && +e.episode === +want.episode) { found = e; seasonIndex = i; } }); });
+                opts.playEp = null;
+                if (found) setTimeout(function () { if (my === token) playEp(found, want.pos); }, 0);
+                else TV.toast(T("This episode is not in that version."));
+            }
+        }
+        return tmdbId;
+    }
+    /* Play pressed: the episode the page's first button names (where you stopped, the next one, or the first) */
+    function playFirst() {
+        var start = startEp(), first = start ? start.ep : firstEp();
+        if (!first) { TV.toast(T("This series has no episodes yet.")); return; }
+        playEp(first, start && !start.next && start.pos > 60 ? start.pos : 0);
     }
 
     function close() {
@@ -260,6 +292,9 @@
                 var resuming = start && !start.next && start.pos > 60;
                 var label = resuming ? T("Resume S{s} E{e}", { s: first.season, e: first.episode }) : T("Play S{s} E{e}", { s: first.season, e: first.episode });
                 add("btn--primary", TV.icon("play", 28) + esc(label), function () { playEp(first, resuming ? start.pos : 0); });
+            } else if (infoWait) {
+                // the episodes not known yet (a title opened for the first time): Play is there already, and plays once they are
+                add("btn--primary", TV.icon("play", 28) + esc(playWanted ? T("Loading…") : T("Play")), function () { if (!infoWait) { playFirst(); return; } playWanted = true; draw(); });
             }
         }
         var plVers = playlistVersions(it), stVers = it.kind === "movie" ? it._streams || [] : [], stOthers = it.kind === "movie" ? it._others || [] : [];
@@ -590,6 +625,10 @@
                      onClose: function () { if (isOpen) draw(); } });
     }
     function playEp(ep, start, via) {
+        /* The page's own copy of the episode: the server's newer answer may have replaced the list while one played
+           (the next one the player was given is then from the list before), and its neighbours are found in this one */
+        var same = ep && ep.id !== undefined ? findEp(ep.id) : null;
+        if (same) ep = same;
         var it = item, title = (meta && meta.title) || it.title || it.name;
         var sub = T("S{s} E{e}", { s: ep.season, e: ep.episode }) + ((ep._name || ep.title) ? " · " + (ep._name || ep.title) : "");
         var key = it.id + "|" + ep.id, n = nextEp(ep), all = allEps(), p = all[all.indexOf(ep) - 1] || null;

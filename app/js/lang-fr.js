@@ -1129,7 +1129,7 @@ window.TV_LANG_FR = {
     "Linked {d}": "Relié le {d}",
     "Sync Now": "Synchroniser maintenant",
     "Syncing…": "Synchronisation…",
-    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself when it starts, when it comes back to the screen and when Home opens, at most every 15 minutes.": "Demande à Simkl ce qui a changé et lui envoie ce qui a changé ici. APL TV le fait aussi tout seul au démarrage, quand il revient à l'écran et quand l'Accueil s'ouvre, au plus toutes les 15 minutes.",
+    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself as soon as it starts or comes back to the screen, and when Home opens (at most every 15 minutes).": "Demande à Simkl ce qui a changé et lui envoie ce qui a changé ici. APL TV le fait aussi tout seul dès qu'il démarre ou revient à l'écran, et quand l'Accueil s'ouvre (au plus toutes les 15 minutes).",
     "Syncing with Simkl…": "Synchronisation avec Simkl…",
     "Simkl does not answer right now ({e}).": "Simkl ne répond pas pour l'instant ({e}).",
     "Synced with Simkl": "Synchronisé avec Simkl",
@@ -1158,5 +1158,14 @@ window.TV_LANG_FR = {
     "Simkl does not accept this Client ID. It must be an app of the type “TV, devices & command line”.": "Simkl n'accepte pas ce Client ID. Il doit s'agir d'une app du type « TV, devices & command line ».",
     /* 1.4.17: playback start time */
     "Time to Start": "Délai de démarrage",
-    "{n} s": "{n} s"
+    "{n} s": "{n} s",
+    /* The Guide tab can go (#48) */
+    "Guide Tab": "Onglet Guide",
+    "The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on.": "L'onglet Guide TV dans la barre du haut. Désactivé : il disparaît ; la TV en direct et le lecteur montrent toujours ce qui passe.",
+    /* Screen off on LG (#49), a playlist's user agent */
+    "Turn the Screen Off": "Éteindre l'écran",
+    "User Agent": "User agent",
+    "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "Le nom qu'APL TV donne au serveur de ton fournisseur, pour ses listes et ses flux. Vide : automatique (APL TV essaie les noms des lecteurs si le serveur le refuse).",
+    /* 1.4.19: a series opened before its episodes are known */
+    "This series has no episodes yet.": "Cette série n'a pas encore d'épisodes."
 };
