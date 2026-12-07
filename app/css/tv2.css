@@ -150,14 +150,20 @@
 .crow.is-focused, .lrow.is-focused, .srow.is-focused, .tab.is-focused { box-shadow: 0 16px 30px -12px rgba(0,0,0,0.5); }
 
 /* Live TV: the programme fades out during a move and the new one fades in once it is over */
-.lv__hero, .lv__next { transition: opacity 280ms ease; will-change: opacity; }
+.lv__hero, .lv__next { transition: opacity 280ms ease, transform 260ms var(--ease); will-change: opacity; }
+
+/* The categories open on the left (js/catpanel.js): the channels and the guide step aside, still in sight */
+.lv__chips, .lv__cards, .guide__top, .guide__grid { transition: transform 260ms var(--ease); }
+.has-cats .lv__hero, .has-cats .lv__chips, .has-cats .lv__cards, .has-cats .lv__next, .has-cats .guide__top, .has-cats .guide__grid { transform: translateX(520px); }
+.has-cats .lv__hero { opacity: 0.35; }
 .lv__hero.is-out, .lv__next.is-out { opacity: 0; transition-duration: 130ms; }
 
 /* Backdrops: layers ready in advance, a slow cinematic cross-fade only when the remote rests */
 .bg__img { transition: opacity 700ms ease; will-change: opacity; }
 
 /* Test switches (development builds) */
-.t-noslide .live__list, .t-noslide .row__strip, .t-noslide .vod__gridin, .t-noslide .guide__rows, .t-noslide .home, .t-noslide .lv__cardin, .t-noslide .lv__chipstrip { transition: none !important; }
+.t-noslide .live__list, .t-noslide .row__strip, .t-noslide .vod__gridin, .t-noslide .guide__rows, .t-noslide .home, .t-noslide .lv__cardin, .t-noslide .lv__chipstrip,
+.t-noslide .cp, .t-noslide .cp__in, .t-noslide .lv__chips, .t-noslide .lv__cards, .t-noslide .guide__top, .t-noslide .guide__grid { transition: none !important; }
 .t-noscale .card, .t-noscale .lcard, .t-noscale .ep, .t-noscale .pcard, .t-noscale .chip, .t-noscale .btn, .t-noscale .tab, .t-noscale .crow, .t-noscale .lrow, .t-noscale .srow { transition: none !important; }
 .t-noshadow .card__art, .t-noshadow .card.is-focused .card__art { box-shadow: none !important; }
 .t-noart .card__img { display: none; }
@@ -373,6 +379,8 @@
 .no-gap .guide__meta > .dot { margin-left: calc(14px + 14px); }
 .no-gap .grow__ch > * + * { margin-left: 14px; }
 .no-gap .grow__ch > .dot { margin-left: calc(14px + 14px); }
+.no-gap .cp__row > * + * { margin-left: 16px; }
+.no-gap .cp__row > .dot { margin-left: calc(14px + 16px); }
 .no-gap .vod__chipstrip > * + * { margin-left: 16px; }
 .no-gap .vod__chipstrip > .dot { margin-left: calc(14px + 16px); }
 .no-gap .vb__tiles--pills > * + * { margin-left: 16px; }

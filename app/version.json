@@ -1,8 +1,8 @@
 {
- "version": "1.4.22",
+ "version": "1.4.23",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "A movie or an episode played again after a pause of a few minutes goes on at once, instead of loading the stream again. 1.4.21 brought the new Movies and Series pages.",
+ "notes": "Every category in a list on the left, in Live TV and the Guide: Back opens it from anywhere in the channels, and the channels follow as you move in it. On a Google TV Streamer, live channels play in HLS from the start (its decoder freezes MPEG-TS) and covers load sooner.",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"
@@ -39,6 +39,7 @@
   "js/mkv.js",
   "js/player.js",
   "js/ui.js",
+  "js/catpanel.js",
   "js/home.js",
   "js/live.js",
   "js/guide.js",

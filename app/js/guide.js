@@ -3,7 +3,9 @@
    The programme you are on is described at the top, its channel plays in
    the window at the top right. ◀ ▶ move in time, ▲▼ change channel,
    OK on what is on now watches it full screen. The category is the one
-   chosen in Live TV; OK on the category button changes it.
+   chosen in Live TV. Back, or ◀ on what is on now (on a channel with a
+   replay: past its oldest programme), shows every category in a list on
+   the left (js/catpanel.js): ▲▼ and the guide follows, OK goes into it.
    ============================================================ */
 (function (global) {
     "use strict";
@@ -11,9 +13,9 @@
     var TV = global.TV, el = TV.el, esc = TV.esc, T = TV.t, D = TV.data;
     var RECT = [0, 0, 1920, 1080];            // the channel plays full screen behind the grid
     var PX_MIN = 10, ROW_H = 92, GRID_W = 1520, SPAN_MIN = Math.floor(GRID_W / PX_MIN);
-    var root, top, gridBody, rowsEl, ruler, nowLine, catBtn;
+    var root, top, gridBody, rowsEl, ruler, nowLine, catBtn, panel;
     var chans = [], row = 0, focusTime = 0, t0 = 0, scrollY = 0, cells = {}, visible = false, zone = "grid", previewTimer = null, playingId = null;
-    var catId = null;
+    var catId = null, catInfo = null;
 
     function build() {
         root = TV.$("v-guide");
@@ -30,6 +32,11 @@
         nowLine = el("div", "guide__now");
         root.appendChild(grid);
         grid.appendChild(nowLine);
+        panel = new TV.CatPanel({ root: root,
+            onPreview: function (c) { TV.setPref("liveCat", c.id); load(true); },
+            onChoose: function (c, changed) { if (changed) { TV.setPref("liveCat", c.id); load(true); } toGrid(); },
+            onHold: function (c, done) { TV.live.groupMenu(c, done); },
+            onChanged: function () { load(true); panel.setCurrent(catId); } });
     }
 
     function startOfWindow(t) { var d = new Date(t); d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0); return d.getTime(); }
@@ -69,6 +76,7 @@
         var first = Math.max(0, row - 4), last = Math.min(chans.length, first + 11);
         var spacer = el("div"); spacer.style.height = (first * ROW_H) + "px";
         rowsEl.appendChild(spacer);
+        if (!chans.length) rowsEl.appendChild(el("div", "guide__empty", esc(catId === "fav" ? T("No favorites yet: hold OK on a channel to add it.") : T("No channels here."))));
         var now = Date.now();
         for (var i = first; i < last; i++) {
             var ch = chans[i], r = el("div", "grow");
@@ -118,11 +126,13 @@
         describe(c ? c._p : null, chans[row]);
     }
     function describe(p, ch) {
-        var cat = catId === "fav" ? { name: T("Favorites") } : catId === "all" ? { name: T("All Channels") } : String(catId).indexOf("grp:") === 0 ? (D.chanGroupOf(catId) || {}) : D.catOf({ cat: catId });
+        var cat = catInfo;
         top.innerHTML = "";
         var cr = el("div", "guide__cat");
-        catBtn = el("div", "chip" + (zone === "cat" && TV.shell.focusOn() === "view" ? " is-focused" : ""), TV.icon("list", 24) + "&nbsp;&nbsp;" + esc(cat.name || T("Channels")));
+        catBtn = el("div", "chip" + (zone === "cat" && TV.shell.focusOn() === "view" ? " is-focused" : ""), TV.CatPanel.iconOf(cat) + "&nbsp;&nbsp;" +
+                    (cat ? TV.CatPanel.label(cat) : esc(T("Channels"))) + (cat && cat.count ? "<span class='chip__n'>" + cat.count + "</span>" : ""));
         cr.appendChild(catBtn);
+        cr.appendChild(el("div", "cp-hint", esc(T("Press Back for all categories"))));
         top.appendChild(cr);
         if (!ch) return;
         var real = p && !p[4];
@@ -145,11 +155,13 @@
         }, 900);
     }
 
-    function load() {
+    /* chosen: a category chosen in the list, shown even if it has no channels (Favorites before any) */
+    function load(chosen) {
         catId = TV.pref("liveCat") || "all";
-        if (catId === "recent") catId = "all";
+        catInfo = TV.CatPanel.find(catId);
+        if (!catInfo) { catId = "all"; catInfo = TV.CatPanel.find(catId); }      // hidden, or a group deleted
         chans = D.channelsIn(catId);
-        if (!chans.length && catId !== "all") { catId = "all"; chans = D.channelsIn("all"); }
+        if (!chans.length && catId !== "all" && !chosen) { catId = "all"; catInfo = TV.CatPanel.find(catId); chans = D.channelsIn("all"); }
         row = 0;
         var last = TV.pref("lastChannel");
         for (var i = 0; i < chans.length; i++) if (chans[i].id === last) { row = i; break; }
@@ -159,10 +171,20 @@
         drawRuler(); drawRows();
     }
 
-    /* Every category (no longer only the first 60), by country when there are many: the same list as Live TV */
-    function pickCategory() {
-        TV.live.pickCategory(catId, function (c) { TV.setPref("liveCat", c.id); load(); zone = "grid"; markFocus(); },
-                             [{ id: "fav", name: T("Favorites") }, { id: "all", name: T("All Channels") }].concat(D.chanGroups().map(function (g) { return { id: "grp:" + g.id, name: g.name, count: g.ids.length }; })));
+    /* Every category in the list on the left, the same as Live TV's: the guide follows it */
+    function openPanel() {
+        clearTimeout(previewTimer);
+        zone = "panel"; markFocus();
+        panel.open(catId);
+        TV.sound.tick();
+    }
+    /* into the guide, on the channel playing if it is in this category */
+    function toGrid() {
+        if (!chans.length) { TV.sound.edge(); panel.open(catId); return; }
+        panel.close();
+        zone = "grid";
+        for (var i = 0; i < chans.length; i++) if (chans[i].id === playingId) { row = i; drawRows(); break; }
+        markFocus(); schedulePreview();
     }
 
     var view = {
@@ -178,15 +200,18 @@
         },
         hide: function () {
             visible = false; clearTimeout(previewTimer);
+            if (panel) panel.close();
             document.body.classList.remove("in-guide");
             if (!TV.osd.isOpen() && !TV.multiview.isOpen()) { TV.player.stop(); playingId = null; }
         },
-        enter: function () { zone = "grid"; markFocus(); schedulePreview(); },
-        blur: function () { markFocus(); },
+        enter: function () { panel.close(); zone = "grid"; markFocus(); schedulePreview(); },
+        blur: function () { if (panel) panel.close(); if (zone === "panel") zone = "grid"; markFocus(); },
         key: function (code) {
             var K = TV.KEY;
+            if (zone === "panel") return panel.key(code);
             if (zone === "cat") {
                 if (code === K.DOWN) { zone = "grid"; TV.sound.tick(); markFocus(); return true; }
+                if (code === K.LEFT) { openPanel(); return true; }
                 if (code === K.UP) return false;
                 TV.sound.edge(); return true;
             }
@@ -201,9 +226,9 @@
                 case K.LEFT: {
                     var c = focusedCell(), p = c && c._p;
                     var target = p ? p[0] - 60000 : focusTime - 30 * 60000;
-                    // as far back as the channel's replay goes (up to 30 days), else two hours
-                    var rc = chans[row] && TV.catchup ? TV.catchup.archOf(chans[row]) : chans[row], back = rc && rc.arch && TV.catchup && TV.catchup.can(rc, Date.now() - 60000) ? Math.min(30, rc.arch) * 86400000 : 2 * 3600000;
-                    if (target < Date.now() - back) { TV.sound.edge(); return true; }
+                    // as far back as the channel's replay goes (up to 30 days); without one, what is on now. Past it: the categories
+                    var rc = chans[row] && TV.catchup ? TV.catchup.archOf(chans[row]) : chans[row], back = rc && rc.arch && TV.catchup && TV.catchup.can(rc, Date.now() - 60000) ? Math.min(30, rc.arch) * 86400000 : 0;
+                    if (target < Date.now() - back) { openPanel(); return true; }
                     focusTime = Math.max(target, t0 - 1);
                     if (focusTime < t0) { t0 -= 30 * 60000; drawRuler(); drawRows(); } else markFocus();
                     var c2 = focusedCell(); if (c2) focusTime = Math.max(c2._p[0], t0);
@@ -220,7 +245,8 @@
             return false;
         },
         ok: function () {
-            if (zone === "cat") { pickCategory(); return; }
+            if (zone === "panel") { panel.ok(); return; }
+            if (zone === "cat") { openPanel(); return; }
             var ch = chans[row], c = focusedCell(), p = c && c._p;
             if (!ch) return;
             if (!p || (p[0] <= Date.now() && p[1] > Date.now()) || p[4]) { playingId = ch.id; TV.live.play(ch, chans); return; }
@@ -228,8 +254,9 @@
             if (p[1] <= Date.now() && TV.catchup && TV.catchup.can(ch, p[0])) { TV.catchup.play(ch, p); return; }
             TV.toast(p[1] <= Date.now() ? T("This programme is over") : T("Starts at {t}", { t: TV.hhmm(p[0]) }));
         },
-        canHold: function () { return zone === "grid" && !!chans[row]; },
+        canHold: function () { return zone === "panel" ? panel.canHold() : zone === "grid" && !!chans[row]; },
         longOk: function () {
+            if (zone === "panel") { panel.longOk(); return; }
             var ch = chans[row], fav = D.isFav(ch.id);
             // the programme focused, kept by the provider: its replay first (issue #10)
             var c0 = focusedCell(), p0 = c0 && c0._p, replay = p0 && !p0[4] && p0[0] <= Date.now() && TV.catchup && TV.catchup.can(ch, p0[0]);
@@ -240,6 +267,12 @@
                 { label: T("TV Guide for This Channel"), icon: "list", run: function () { TV.live.guideMenu(ch); } },
                 TV.channelHideItem(ch, function () { chans = D.channelsIn(catId); if (!chans.length && catId !== "all") { catId = "all"; chans = D.channelsIn("all"); } row = Math.max(0, Math.min(row, chans.length - 1)); drawRows(); })
             ]));
+        },
+        /* Back: from the guide, every category (on the one shown); from there, out to the tabs */
+        backHandled: function () {
+            if (zone === "panel") return false;
+            openPanel();
+            return true;
         }
     };
 
