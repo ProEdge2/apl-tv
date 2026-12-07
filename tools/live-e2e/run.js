@@ -169,6 +169,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   s = await st("v-guide");
   check("Back in the list: out to the tabs", s.focus === "tabs" && !s.open && !s.pushed, s);
 
+  // Groups of yours: Live TV last on group A, then the Guide on group B, deleted from its list
+  await page.evaluate(() => {
+    const D = TV.data, c = D.catalog().live.chans, a = D.addChanGroup("Group A"), b = D.addChanGroup("Group B");
+    D.toggleChanGroup(a, c[0].id); D.toggleChanGroup(b, c[20].id); D.toggleChanGroup(b, c[21].id);
+    TV.setPref("liveCat", "grp:" + a); TV.shell.go("live", true);
+  });
+  await sleep(1200);
+  s = await st("v-live");
+  check("Live TV on a group of yours", /Group A 1/.test(s.chip), s);
+  await page.evaluate(() => TV.shell.go("guide", true));
+  await sleep(1200);
+  await key("Escape");
+  s = await st("v-guide");
+  check("the Guide's list: your groups after All Channels, on the one shown", s.names.slice(3, 5).join("|") === "Group A|Group B" && s.row === "Group A", s.names.slice(0, 6));
+  await key("ArrowDown"); await rest();
+  s = await st("v-guide");
+  check("▼ to group B: the guide shows it", s.row === "Group B" && /Group B 2/.test(s.chip), s);
+  await hold();
+  s = await st("v-guide");
+  check("OK held on a group: rename or delete it", s.menuOpen && s.menu.join("|") === "Rename|Delete the Group", s.menu);
+  await key("ArrowDown"); await key("Enter"); await key("ArrowDown"); await key("Enter"); await sleep(500);
+  s = await st("v-guide");
+  check("group B deleted from the Guide: All Channels, not Live TV's group A", s.open && s.names.indexOf("Group B") < 0 && /All Channels/.test(s.chip) && s.current.join("|") === "All Channels", s);
+  await key("Escape");
+
   check("no script errors", errors.length === 0, errors);
   await browser.close();
   console.log(failures ? failures + " FAILED" : "ALL PASSED");

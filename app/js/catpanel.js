@@ -128,6 +128,8 @@
             });
             this.paintCurrent();
         },
+        /* the category shown changed under the list (the one it was on hidden or deleted: All Channels) */
+        setCurrent: function (id) { this.cur = id; if (this.shown) this.paintCurrent(); },
         paintCurrent: function () {
             var cur = this.cur, grpOf = null;
             for (var i = 0; i < this.groups.length; i++) if (this.groups[i].cats.some(function (c) { return c.id === cur; })) grpOf = this.groups[i].id;

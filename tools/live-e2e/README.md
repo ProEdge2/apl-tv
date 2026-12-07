@@ -10,7 +10,7 @@ The list of categories on the left (`app/js/catpanel.js`), in Live TV (`app/js/l
 
   Every third channel has a replay of 3 days. `get_short_epg` gives each channel programmes of 30 to 90 minutes, from
   6 hours ago to 20 hours ahead. There are no movies or series.
-- **`run.js`** opens the app in Chromium (Playwright) on port 8080 and runs 30 checks:
+- **`run.js`** opens the app in Chromium (Playwright) on port 8080 and runs 37 checks:
   - Live TV:
     - Back on a channel opens the list on the category shown, its country open.
     - ▼ in the list: the cards follow, the list stays open. OK or ▶ goes into the channels.
@@ -27,6 +27,8 @@ The list of categories on the left (`app/js/catpanel.js`), in Live TV (`app/js/l
     - ▲ on the first channel: the category's button.
     - Favorites with none: the message, and the list stays open.
     - Back in the list goes out to the tabs.
+  - Your groups: deleting the group shown, from the Guide's list, leaves All Channels there, not the group Live TV
+    was last on.
   - No script errors.
 
   Screenshots go to `$OUT`, by default a temporary folder.

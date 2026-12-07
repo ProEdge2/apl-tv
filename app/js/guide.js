@@ -36,7 +36,7 @@
             onPreview: function (c) { TV.setPref("liveCat", c.id); load(true); },
             onChoose: function (c, changed) { if (changed) { TV.setPref("liveCat", c.id); load(true); } toGrid(); },
             onHold: function (c, done) { TV.live.groupMenu(c, done); },
-            onChanged: function () { load(true); } });
+            onChanged: function () { load(true); panel.setCurrent(catId); } });
     }
 
     function startOfWindow(t) { var d = new Date(t); d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0); return d.getTime(); }

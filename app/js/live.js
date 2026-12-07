@@ -47,7 +47,7 @@
             onPreview: function (c) { setCat(c.id, true); },
             onChoose: function (c, changed) { if (changed) setCat(c.id, true); toCards(); },
             onHold: function (c, done) { groupChipMenu(c, done); },
-            onChanged: function () { if (!TV.CatPanel.find(curId)) curId = "all"; paintCat(); loadCategory(null, true); } });
+            onChanged: function () { if (!TV.CatPanel.find(curId)) curId = "all"; paintCat(); loadCategory(null, true); panel.setCurrent(curId); } });
         built = true;
     }
 
@@ -363,8 +363,10 @@
             } }
         ]);
     }
+    /* Only while Live TV is on screen: a group renamed or deleted from the Guide must not load Live TV's category (and
+       write it as the one shown, liveCat) behind the Guide. Live TV reads its category again when it comes back. */
     function afterGroups(keepId) {
-        if (!built) return;
+        if (!built || !visible) return;
         if (!TV.CatPanel.find(curId)) { curId = "all"; paintCat(); loadCategory(); panel.refresh(); return; }
         paintCat(); panel.refresh();
         if (String(curId).indexOf("grp:") === 0) loadCategory(keepId); else { cards.refresh(); showInfo(cards.current()); }
