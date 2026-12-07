@@ -1115,7 +1115,7 @@ window.TV_LANG_IT = {
     "Linked {d}": "Collegato il {d}",
     "Sync Now": "Sincronizza ora",
     "Syncing…": "Sincronizzazione…",
-    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself when it starts, when it comes back to the screen and when Home opens, at most every 15 minutes.": "Chiede a Simkl cosa è cambiato e gli invia ciò che è cambiato qui. APL TV lo fa anche da solo all'avvio, quando torna sullo schermo e quando si apre la Home, al massimo ogni 15 minuti.",
+    "Asks Simkl what changed and sends what changed here. APL TV also does it by itself as soon as it starts or comes back to the screen, and when Home opens (at most every 15 minutes).": "Chiede a Simkl cosa è cambiato e gli invia ciò che è cambiato qui. APL TV lo fa anche da solo appena si avvia o torna sullo schermo, e quando si apre la Home (al massimo ogni 15 minuti).",
     "Syncing with Simkl…": "Sincronizzazione con Simkl…",
     "Simkl does not answer right now ({e}).": "Simkl non risponde in questo momento ({e}).",
     "Synced with Simkl": "Sincronizzato con Simkl",

@@ -220,6 +220,87 @@ async function mdo(what) { return (await fetch(MOCK + "/__do?what=" + what)).jso
   check("after a restart: still linked, ticks there before any request", r4.linked && r4.bb13 && r4.office14 && (await Promise.resolve(true)), r4);
   { const after = (await mlog()).slice(before); check("... only the launch check (/sync/activities), no library pulled", after.every((e) => e.p === "/sync/activities"), after.map((e) => e.p)); }
 
+  // ---- opened: checked within seconds; back in front: checked again once a minute has passed ----
+  {
+    before = (await mlog()).length;
+    const t0 = Date.now();
+    await page.reload();
+    let seenIn = -1;
+    for (let i = 0; i < 40 && seenIn < 0; i++) { await sleep(250); if ((await mlog()).slice(before).some((e) => e.p === "/sync/activities")) seenIn = Date.now() - t0; }
+    check("APL TV opened: Simkl checked within 5 s", seenIn >= 0 && seenIn < 5000, { ms: seenIn });
+    await page.waitForFunction(() => window.TV && TV.data && TV.data.catalog() && TV.data.catalog().series.items.length > 0, null, { timeout: 30000 });
+    await page.evaluate(() => {
+      window.$m = (t, y) => TV.data.catalog().movies.items.filter((x) => x.title === t && (!y || x.year === y))[0];
+      window.$s = (t) => TV.data.catalog().series.items.filter((x) => x.title === t)[0];
+      window.$ep = (show, s, e) => { var sh = $s(show); var x = sh.eps.filter((q) => q.season === s && q.episode === e)[0]; return { id: x.id, season: s, episode: e }; };
+      window.$w = (t, y) => TV.data.watched($m(t, y));
+      window.$we = (show, s, e) => TV.data.watched($s(show), $ep(show, s, e));
+      // the screen hidden (Home pressed, the TV off) or back in front, as Android's WebView says it
+      window.$vis = (hidden) => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+    });
+    await sleep(2500);
+    before = (await mlog()).length;
+    await page.evaluate(() => { $vis(true); $vis(false); });
+    await sleep(800);
+    check("back in front within a minute: not checked again", (await mlog()).slice(before).every((e) => e.p !== "/sync/activities"));
+    await page.evaluate(() => { window.__now = Date.now; var shift = 61000; Date.now = () => window.__now() + shift; $vis(true); $vis(false); });
+    await sleep(1500);
+    check("back in front a minute later: checked again", (await mlog()).slice(before).some((e) => e.p === "/sync/activities"));
+    await page.evaluate(() => { Date.now = window.__now; });
+  }
+
+  // ---- an episode playing when APL TV goes to the background: where you are goes to Simkl then ----
+  {
+    await page.evaluate(() => {
+      // the player stood in for: playing at once, at the place the test says
+      window.$pos = 0; window.$dur = 2700;
+      window.__real = { play: TV.player.play, position: TV.player.position, duration: TV.player.duration };
+      TV.player.play = function (url, o) { setTimeout(function () { if (o && o.onPlaying) o.onPlaying(); }, 50); };
+      TV.player.position = function () { return window.$pos; };
+      TV.player.duration = function () { return window.$dur; };
+      window.$playEp = (s, e) => { var sh = $s("Breaking Bad"), ep = $ep("Breaking Bad", s, e); TV.osd.vod({ url: "http://127.0.0.1:8090/v/x.mp4", item: sh, ep: ep, title: "Breaking Bad", sub: "S" + s + " E" + e, resumeKey: sh.id + "|" + ep.id, start: 0 }); };
+    });
+    // in the credits (98 %), Home pressed
+    before = (await mlog()).length;
+    await page.evaluate(() => { $playEp(2, 5); });
+    await sleep(300);
+    await page.evaluate(() => { window.$pos = 2650; $vis(true); });
+    await sleep(1500);
+    L = (await mlog()).slice(before);
+    check("Home pressed in an episode's credits: sent to Simkl as watched at once", L.some((e) => e.p === "/scrobble/stop" && e.body.progress >= 90 && e.body.episode && e.body.episode.season === 2 && e.body.episode.number === 5), L.map((e) => e.p + " " + JSON.stringify(e.body && e.body.episode)));
+    check("... and watched here too", await page.evaluate(() => $we("Breaking Bad", 2, 5)));
+    // back, and the episode closed: its stop goes too (the same one: Simkl keeps one), no error
+    await page.evaluate(() => { $vis(false); window.$pos = 2690; });
+    await page.keyboard.press("Escape"); await sleep(300); await page.keyboard.press("Escape");
+    await sleep(800);
+    // halfway, Home pressed: a pause with the place
+    before = (await mlog()).length;
+    await page.evaluate(() => { $playEp(2, 6); });
+    await sleep(300);
+    await page.evaluate(() => { window.$pos = 1080; $vis(true); });
+    await sleep(1500);
+    L = (await mlog()).slice(before);
+    check("Home pressed halfway through an episode: its place goes to Simkl (pause at 40 %)", L.some((e) => e.p === "/scrobble/pause" && e.body.progress === 40 && e.body.episode && e.body.episode.number === 6), L.map((e) => e.p + " " + JSON.stringify(e.body)));
+    await page.evaluate(() => { $vis(false); });
+    // the episode played to its end: sent as watched (the usual way)
+    await page.evaluate(() => { window.$pos = 1200; });
+    before = (await mlog()).length;
+    await page.keyboard.press("Escape"); await sleep(300); await page.keyboard.press("Escape");
+    await sleep(800);
+    await page.evaluate(() => { $playEp(2, 7); });
+    await sleep(300);
+    await page.evaluate(() => { window.$pos = 2700; });
+    await page.keyboard.press("Escape"); await sleep(300); await page.keyboard.press("Escape");
+    await sleep(1500);
+    L = (await mlog()).slice(before);
+    check("an episode played to its end: sent as watched", L.some((e) => e.p === "/scrobble/stop" && e.body.progress >= 90 && e.body.episode && e.body.episode.number === 7), L.map((e) => e.p + " " + JSON.stringify(e.body && e.body.episode)));
+    await page.evaluate(() => { TV.player.play = window.__real.play; TV.player.position = window.__real.position; TV.player.duration = window.__real.duration; });
+  }
+
   // ---- unlink ----
   await page.evaluate(() => TV.simkl.unlink());
   await sleep(500);

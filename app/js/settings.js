@@ -706,7 +706,7 @@
         function again() { D.resumeChanged(); K.sync(true); }
         rows.push({ label: T("Account"), value: a.user || "Simkl", desc: T("Linked {d}", { d: a.linkedAt ? new Date(a.linkedAt).toLocaleDateString(TV.locale) : "" }) });
         rows.push({ label: T("Sync Now"), icon: "refresh", value: st.busy ? T("Syncing…") : (st.at ? TV.hhmm(st.at) : T("Never")),
-            desc: T("Asks Simkl what changed and sends what changed here. APL TV also does it by itself when it starts, when it comes back to the screen and when Home opens, at most every 15 minutes.") + (st.error ? "\n" + st.error : ""),
+            desc: T("Asks Simkl what changed and sends what changed here. APL TV also does it by itself as soon as it starts or comes back to the screen, and when Home opens (at most every 15 minutes).") + (st.error ? "\n" + st.error : ""),
             run: function () {
                 TV.toast(T("Syncing with Simkl…"));
                 K.sync(true).then(function () {

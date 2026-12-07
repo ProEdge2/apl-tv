@@ -1085,6 +1085,16 @@
             if (ok && event === "stop" && D.serverHas) D.serverHas([key]);
         });
     }
+    /* APL TV sent to the background during a movie or an episode (Home pressed in the credits, the TV turned off):
+       where you are goes to Simkl now, as stopping would send it (finished: watched). Watching on afterwards changes
+       nothing: the stop at the end is sent as usual (Simkl takes the same one twice as one). */
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden || mode !== "vod" || !vod || vod.told !== "start" || vod.noResume) return;
+        save(false);
+        var dur = TV.player.duration(), pos = TV.player.position();
+        if (!dur || pos < 5 || !TV.simkl || !TV.simkl.scrobble) return;
+        TV.simkl.scrobble("stop", vod, pos, dur, !!vod.ended || (D.finished ? D.finished(pos, dur, !vod.ep) : pos > dur * 0.94));
+    });
     /* Where you are, every 10 s. Finished (past 94 %): marked watched; an episode's series then waits on the next one */
     function save(ended) {
         if (!vod || vod.noResume) return;
