@@ -1,8 +1,8 @@
 {
- "version": "1.4.20",
+ "version": "1.4.21",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "An Install Update button in Settings › Updates: a downloaded update installs at once. 1.4.19 brought the original APL TV's 1.4.17, title pages that open at once and faster posters.",
+ "notes": "A new Movies and Series page: your lists, genres, services and collections, quality and countries as big tiles, with every category from your provider below; a category's page has Left/Right to the next one, Sort, 4K Only and Language.",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

@@ -1240,6 +1240,26 @@
         });
     }
     function itemsIn(kind, catId) { return catId === "top" || catId === "trend" || String(catId).indexOf("g:") === 0 ? itemsInRaw(kind, catId) : groupVersions(itemsInRaw(kind, catId)); }
+    /* The titles of several of the provider's categories as one list (js/vod.js: "Action" from EN | ACTION, FR | ACTION
+       and 4K | ACTION), each title once, its versions together */
+    function itemsInCats(kind, ids) {
+        var seen = {}, out = [];
+        (ids || []).forEach(function (id) { itemsInRaw(kind, id).forEach(function (x) { if (!seen[x.id]) { seen[x.id] = 1; out.push(x); } }); });
+        return groupVersions(out);
+    }
+    /* A few of the newest titles with a cover in these categories, for a tile's pictures (no versions grouped: quick) */
+    function sampleIn(kind, ids, n) {
+        var part = merged && merged[kind], got = [], hid = anyHidden();
+        if (!part) return got;
+        (ids || []).forEach(function (id) {
+            var l = part.byCat[id] || [];
+            for (var i = 0; i < l.length && i < 400; i++) if (l[i].poster && (!hid || !isHidden(l[i]))) got.push(l[i]);      // not a title you hid
+        });
+        got.sort(function (a, b) { return (b.added || 0) - (a.added || 0); });
+        var out = [], keys = {};
+        for (var j = 0; j < got.length && out.length < n; j++) { var k = titleKey(got[j].title || got[j].name); if (!keys[k]) { keys[k] = 1; out.push(got[j]); } }
+        return out;
+    }
 
     /* A title reduced for comparing, in any alphabet (Arabic, Cyrillic… are kept): no case, accents, spaces or punctuation */
     function titleKey(s) {
@@ -1691,6 +1711,7 @@
         stillComing: function (id) { return !!behind[id]; },
         catalog: function () { return merged; },
         channelsIn: channelsIn, channelsNamed: channelsNamed, channel: channel, streamUrl: streamUrl, catOf: catOf, sourceOf: sourceOf,
+        itemsInCats: itemsInCats, sampleIn: sampleIn,
         favIds: favIds, isFav: isFav, toggleFav: toggleFav, favChannels: favChannels, moveFav: moveFav,
         chanGroups: chanGroups, chanGroupOf: chanGroupOf, addChanGroup: addChanGroup, renameChanGroup: renameChanGroup, deleteChanGroup: deleteChanGroup, toggleChanGroup: toggleChanGroup, moveInChanGroup: moveInChanGroup,
         pushRecent: pushRecent, recentChannels: recentChannels,
