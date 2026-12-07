@@ -33,6 +33,12 @@ No real provider is involved.
   - No script errors.
 
   Screenshots go to `$OUT`, by default a temporary folder.
+- **`pause.js`** plays a movie with a stand-in for the Android app's player (a fake `window.APLAndroid`, as
+  `app/js/android.js` sees ExoPlayer) and moves the page's clock on by hand. It runs 7 checks:
+  - Paused for 3 minutes, then played again: the movie goes on from where it was and is not opened again. Before
+    1.4.22, the stall watchdog took the pause for a frozen picture ("no picture for 180 s") and reloaded the stream.
+  - The same while the player was buffering during the pause.
+  - A picture that really freezes for 25 s while playing is still opened again.
 
 ## Running it
 
@@ -42,5 +48,5 @@ npx playwright install chromium      # once
 tools/vod-e2e/run.sh
 ```
 
-`run.sh` starts the stand-in and a static server for `app/`, then the checks. It prints `PASS`/`FAIL` per check and
+`run.sh` starts the stand-in and a static server for `app/`, then both scripts. It prints `PASS`/`FAIL` per check and
 ends with `ALL PASSED`, or the number that failed (exit code 1).
