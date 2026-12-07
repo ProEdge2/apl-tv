@@ -1,8 +1,8 @@
 {
- "version": "1.4.18",
+ "version": "1.4.19",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Android TV: adaptive stream quality, faster live channel changes, frame-rate matching, playback diagnostics and Home shortcuts.",
+ "notes": "Upstream 1.4.17 (replay that goes back days, TMDB in your language, 1080p with separate sound, titles and remakes told apart), with faster posters and a Play button that shows at once.",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

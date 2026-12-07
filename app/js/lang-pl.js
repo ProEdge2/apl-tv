@@ -1181,5 +1181,12 @@ window.TV_LANG_PL = {
     "Simkl does not accept this Client ID. It must be an app of the type “TV, devices & command line”.": "Simkl nie akceptuje tego Client ID. Musi to być aplikacja typu „TV, devices & command line”.",
     /* 1.4.17: playback start time */
     "Time to Start": "Czas uruchomienia",
-    "{n} s": "{n} s"
+    "{n} s": "{n} s",
+    /* The Guide tab can go (#48) */
+    "Guide Tab": "Karta Przewodnik",
+    "The TV Guide tab in the top bar. Off: it goes away; Live TV and the player still show what's on.": "Karta Przewodnik TV na górnym pasku. Wyłączona: znika; telewizja na żywo i odtwarzacz nadal pokazują, co leci.",
+    /* Screen off on LG (#49), a playlist's user agent */
+    "Turn the Screen Off": "Wyłącz ekran",
+    "User Agent": "User agent",
+    "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "Nazwa, którą APL TV podaje serwerowi dostawcy, dla jego list i strumieni. Puste: automatycznie (APL TV próbuje nazw odtwarzaczy, jeśli serwer ją odrzuci)."
 };
