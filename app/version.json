@@ -2,7 +2,7 @@
  "version": "1.4.23",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "Every category in a list on the left, in Live TV and the Guide: Back opens it from anywhere in the channels, and the channels follow as you move in it. 1.4.22 fixed a movie reloading after a long pause.",
+ "notes": "Every category in a list on the left, in Live TV and the Guide: Back opens it from anywhere in the channels, and the channels follow as you move in it. On a Google TV Streamer, live channels play in HLS from the start (its decoder freezes MPEG-TS) and covers load sooner.",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

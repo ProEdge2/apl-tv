@@ -30,6 +30,11 @@ The list of categories on the left (`app/js/catpanel.js`), in Live TV (`app/js/l
   - No script errors.
 
   Screenshots go to `$OUT`, by default a temporary folder.
+- **`device.js`** loads the app as each Android box would (a stand-in for the Android app's bridge, `window.APLAndroid`,
+  giving the box's model) and runs 7 checks of what `app/js/core.js` sets by itself:
+  - A Google TV Streamer: live channels in HLS, and covers loaded sooner (`TV.FAST`). MPEG-TS chosen in Settings stays,
+    and Light Mode turns the faster pace off.
+  - A SHIELD, a Chromecast with Google TV and a Fire TV: as before.
 
 ## Running it
 
@@ -39,5 +44,5 @@ npx playwright install chromium      # once
 tools/live-e2e/run.sh
 ```
 
-`run.sh` starts the stand-in and a static server for `app/`, then the checks. It prints `PASS`/`FAIL` per check and ends
+`run.sh` starts the stand-in and a static server for `app/`, then both scripts. It prints `PASS`/`FAIL` per check and ends
 with `ALL PASSED`, or the number that failed (exit code 1).

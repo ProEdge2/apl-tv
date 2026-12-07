@@ -9,3 +9,4 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root/app" > /dev/null
 trap 'kill $mock $web 2> /dev/null || true' EXIT
 sleep 1.5
 node "$here/run.js"
+node "$here/device.js"

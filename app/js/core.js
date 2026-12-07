@@ -139,14 +139,20 @@
        doesn't offer HLS gets MPEG-TS (js/data.js), and a provider that refuses HLS goes back to it by itself (js/live.js). */
     TV.FIRETV = false;
     try { TV.FIRETV = TV.ANDROID && /^amazon\b/i.test(global.APLAndroid.model ? global.APLAndroid.model() : ""); } catch (e) {}
-    if (TV.FIRETV) DEFAULTS.liveFormat = "m3u8";
+    /* A Google TV Streamer (Google's box of 2024, a MediaTek MT8696; its model: "Google Google TV Streamer"): live channels in
+       HLS by default too. Its hardware H.264 decoder stops the picture of live MPEG-TS channels (1080p at 50 frames a
+       second above all, sport) while the sound goes on, in every app built on ExoPlayer (androidx/media #2972, #2934).
+       APL TV restarted the channel after the first freeze and only went to HLS after a second one. */
+    TV.GTV_STREAMER = false;
+    try { TV.GTV_STREAMER = TV.ANDROID && (/^google\b.*\bstreamer\b/i.test(global.APLAndroid.model ? global.APLAndroid.model() : "") || /\bGoogle TV Streamer\b/i.test(global.navigator.userAgent || "")); } catch (e) {}
+    if (TV.FIRETV || TV.GTV_STREAMER) DEFAULTS.liveFormat = "m3u8";
     /* Light Mode (Settings > Display): Automatic (the device's memory, TV.LOW_RAM), On (a TV that lags with 2 GB), Off */
     TV.SMALL = TV.ANDROID && (TV.pref("lightMode") === "on" || (TV.pref("lightMode") !== "off" && TV.LOW_RAM));
     try { if (TV.ANDROID && global.APLAndroid.light) global.APLAndroid.light(TV.SMALL); } catch (e) {}     // Helper.java, Player.java
-    /* A device with room to spare (an NVIDIA SHIELD, a PC): covers and small updates are put on the screen sooner and
-       more at a time while you move (js/nav.js TV.later, js/ui.js Grid), and the covers coming next fetched ahead.
-       The pace for the others (a Samsung, a Fire TV Stick) stays the one measured on them. */
-    TV.FAST = !TV.SMALL && (TV.PREVIEW || (function () { try { return TV.ANDROID && !!global.APLAndroid.isShield && global.APLAndroid.isShield(); } catch (e) { return false; } })());
+    /* A device with room to spare (an NVIDIA SHIELD, a Google TV Streamer with its 4 GB, a PC): covers and small updates
+       are put on the screen sooner and more at a time while you move (js/nav.js TV.later, js/ui.js Grid), and the covers
+       coming next fetched ahead. The pace for the others (a Samsung, a Fire TV Stick) stays the one measured on them. */
+    TV.FAST = !TV.SMALL && (TV.PREVIEW || TV.GTV_STREAMER || (function () { try { return TV.ANDROID && !!global.APLAndroid.isShield && global.APLAndroid.isShield(); } catch (e) { return false; } })());
     /* Light Mode, the first time: the TV guide (and its tab) and the animations off. The guide is the heaviest work after
        the playlist: its file read and kept, the public guides of several countries. Settings turns both on again, and
        that choice stays. Light Mode left: what it turned off comes back. */

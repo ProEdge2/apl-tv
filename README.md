@@ -135,6 +135,7 @@ What people told us about their own TVs, in issues and on Reddit. Tell us about 
 | LG 43UR7500PSC | webOS 23 | A big Stalker portal: live TV, movies and series, through APL TV's helper for its MAG-only movies | |
 | Fire TV Stick (3rd gen), 1 GB | Fire OS 7 | Live TV and movies, with Light Mode | |
 | Fire TV Stick 4K Plus | Fire OS | Live TV and movies | MP2 sound has no decoder ([#33](../../issues/33)) |
+| Google TV Streamer | Google TV (Android 14) | Live TV in HLS from the start, covers loaded sooner as on a SHIELD | Its H.264 decoder freezes the picture of live MPEG-TS channels while the sound goes on (1080p at 50 frames a second above all), in every app built on ExoPlayer ([androidx/media #2972](https://github.com/androidx/media/issues/2972)): APL TV plays its live channels in HLS |
 
 Optional on every TV, but recommended: a free [TMDB API key](https://www.themoviedb.org/settings/api) for posters, plots, cast, age ratings, Trending and More Like This. Without one APL TV still plays everything, with your provider's covers. Type it in APL TV › Settings › TMDB Key.
 
