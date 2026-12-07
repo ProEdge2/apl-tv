@@ -144,18 +144,19 @@
     function lookup(item, tmdbId) {
         if (!KEY || !item) return Promise.resolve(null);
         var key = cacheKey(item), fly = key + (tmdbId ? "#" + tmdbId : "");
-        if (memo[key] && (!tmdbId || memo[key].tmdbId === tmdbId) && memo[key].lang === TV.lang) return Promise.resolve(memo[key]);
+        if (memo[key] && (!tmdbId || memo[key].tmdbId === tmdbId) && memo[key].loc === TV.lang) return Promise.resolve(memo[key]);
         if (inflight[fly]) return inflight[fly];
         var kind = item.kind === "series" ? "tv" : "movie";
         var p = TV.idb.get("meta:" + key).then(function (saved) {
             /* Kept in the language it was asked in: an app in Italian showed the French descriptions it kept from before
-               (Reddit); one in another language is asked again */
-            if (saved && Date.now() - saved.at < MAX_AGE && (!tmdbId || saved.tmdbId === tmdbId) && (saved.none || saved.lang === TV.lang)) return saved;
+               (Reddit); one in another language is asked again. That language is m.loc: m.lang is the title's own
+               (original) language, which More Like This favours (similar). A copy kept before m.loc is asked again. */
+            if (saved && Date.now() - saved.at < MAX_AGE && (!tmdbId || saved.tmdbId === tmdbId) && (saved.none || saved.loc === TV.lang)) return saved;
             var t = S.title(item.name || item.title);
             var id = tmdbId ? Promise.resolve({ id: tmdbId }) : search(kind, t.title || item.title, t.year || item.year);
             return id.then(function (r) {
                 if (!r) { var none = { none: true, at: Date.now() }; TV.idb.set("meta:" + key, none); return none; }
-                return details(kind, r.id).then(function (m) { if (m) m.lang = TV.lang; TV.idb.set("meta:" + key, m); return m; });
+                return details(kind, r.id).then(function (m) { if (m) m.loc = TV.lang; TV.idb.set("meta:" + key, m); return m; });
             });
         }).then(function (m) {
             delete inflight[fly];

@@ -625,6 +625,10 @@
                      onClose: function () { if (isOpen) draw(); } });
     }
     function playEp(ep, start, via) {
+        /* The page's own copy of the episode: the server's newer answer may have replaced the list while one played
+           (the next one the player was given is then from the list before), and its neighbours are found in this one */
+        var same = ep && ep.id !== undefined ? findEp(ep.id) : null;
+        if (same) ep = same;
         var it = item, title = (meta && meta.title) || it.title || it.name;
         var sub = T("S{s} E{e}", { s: ep.season, e: ep.episode }) + ((ep._name || ep.title) ? " · " + (ep._name || ep.title) : "");
         var key = it.id + "|" + ep.id, n = nextEp(ep), all = allEps(), p = all[all.indexOf(ep) - 1] || null;
