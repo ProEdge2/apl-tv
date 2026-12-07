@@ -211,7 +211,24 @@
             } });
         rows.push({ section: T("Updates") });
         rows.push(toggleRow(T("Automatic Updates"), "autoUpdate", T("APL TV checks GitHub every 6 hours and updates itself, then restarts when nothing is playing. Your playlists and settings stay.")));
-        rows.push({ label: T("Check for Updates"), icon: "refresh", run: function () { if (TV.updater) TV.updater.check(true); } });
+        // the page drawn again once the check is done: an update it downloaded shows below, focused, to install now
+        rows.push({ label: T("Check for Updates"), icon: "refresh", run: function () {
+            if (!TV.updater) return;
+            var had = TV.updater.ready(), at = nav ? nav.index : 0;
+            TV.updater.check(true).then(function () {
+                var now = TV.updater.ready();
+                if (visible && pages.length === 1 && (now !== had || TV.updater.needs())) redraw(now && now !== had ? at + 1 : at);
+            });
+        } });
+        var upd = TV.updater && TV.updater.ready();
+        if (upd) rows.push({ label: T("Install Update"), icon: "restart", value: upd.version, acc: "chevron",
+            desc: T("APL TV {v} is downloaded. Install it now: APL TV restarts with it, your playlists and settings stay. Otherwise it restarts by itself on Home when nothing is playing.", { v: upd.version }) + (upd.notes ? "\n" + upd.notes : ""),
+            run: function () { TV.updater.install(); } });
+        var need = !upd && TV.updater && TV.updater.needs && TV.updater.needs();
+        if (need) rows.push({ label: T("New App to Install"), icon: "info", value: need.version,
+            desc: TV.ANDROID ? T("This version changes the Android app itself: install its new .apk once (with the Downloader app, for example), then updates come by themselves again.") + (need.apk ? "\n" + need.apk : "")
+                 : TV.WEBOS ? T("APL TV {v} is out: install its new .ipk once", { v: need.version }) : T("APL TV {v} is out: install it once with APL Launcher Setup on the PC", { v: need.version }),
+            run: function () { if (need.apk) TV.toast(need.apk.replace(/^https?:\/\//, ""), true); } });
         if (TV.updater && TV.updater.fromBundle()) rows.push({ label: T("Back to the Installed Version"), value: TV.updater.installed(), acc: "chevron",
             desc: TV.TIZEN ? T("Runs the version installed with APL Launcher Setup again, until the next update.") : T("Runs the installed version again, until the next update."), run: function () { TV.updater.reset(); } });
         rows.push({ section: T("About") });

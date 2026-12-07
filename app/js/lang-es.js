@@ -1263,5 +1263,11 @@ window.TV_LANG_ES = {
     "User Agent": "User agent",
     "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "El nombre que APL TV da al servidor de tu proveedor, para sus listas y sus emisiones. Vacío: automático (APL TV prueba los nombres de los reproductores si el servidor lo rechaza).",
     /* 1.4.19: a series opened before its episodes are known */
-    "This series has no episodes yet.": "Esta serie aún no tiene episodios."
+    "This series has no episodes yet.": "Esta serie aún no tiene episodios.",
+    /* 1.4.20: Install Update in Settings › Updates */
+    "Install Update": "Instalar la actualización",
+    "APL TV {v} is downloaded. Install it now: APL TV restarts with it, your playlists and settings stay. Otherwise it restarts by itself on Home when nothing is playing.": "APL TV {v} está descargado. Instálalo ahora: APL TV se reinicia con él y tus listas y ajustes se mantienen. Si no, se reinicia solo en Inicio cuando no se esté reproduciendo nada.",
+    "Installing APL TV {v}…": "Instalando APL TV {v}…",
+    "New App to Install": "Nueva app que instalar",
+    "This version changes the Android app itself: install its new .apk once (with the Downloader app, for example), then updates come by themselves again.": "Esta versión cambia la propia app de Android: instala su nuevo .apk una vez (con la app Downloader, por ejemplo) y después las actualizaciones vuelven a llegar solas."
 };
