@@ -110,6 +110,7 @@
         var G = null, tiles = [], rows = [], bIndex = 0, bScroll = 0, wantX = null, tmdbList = null, lastId = null;
         // a category's page
         var cur = null, zone = "grid", barItems = [], barIndex = 0, only4k = false, langF = "", deep = false;
+        var fromTabs = true;            // the focus was up in the tabs (blur), not on a title's page
         var SORTS = [["default", T("Default Order")], ["added", T("Recently Added")], ["az", T("A to Z")], ["year", T("Year, Newest First")], ["rating", T("Rating, Best First")]];
         var VIEW_H = 764, VIEW_H_DEEP = 910;
 
@@ -486,9 +487,15 @@
                 TV.bg("", "dark");
             },
             hide: function () { visible = false; TV.meta.clearQueue(); TV.$("bg").classList.remove("is-dark"); },
+            /* Down from the tabs: a category's name. Back from a title's page: the cover it was opened from, the page
+               as it was (deep in the covers too) */
             enter: function () {
+                var tabs = fromTabs;
+                fromTabs = false;
                 if (mode === "browse") { paintBrowse(); return; }
-                zone = "title"; setDeep(); paintFocus();
+                if (tabs) zone = "title";
+                else if (zone === "grid" && !grid.items.length) zone = "bar";
+                setDeep(); paintFocus();
             },
             /* Back: deep in the covers, to their first row; then to the browse page, on the tile you came from; there,
                out to the tabs as before */
@@ -499,7 +506,7 @@
                 backToBrowse();
                 return true;
             },
-            blur: function () { if (mode === "browse") paintBrowse(); else paintFocus(); },
+            blur: function () { fromTabs = true; if (mode === "browse") paintBrowse(); else paintFocus(); },
             key: function (code) {
                 var K = TV.KEY, dir = { 37: "left", 38: "up", 39: "right", 40: "down" }[code];
                 if (!dir) return false;

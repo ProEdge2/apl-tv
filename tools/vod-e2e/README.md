@@ -12,7 +12,7 @@ No real provider is involved.
 
   It also sends 6 series categories. Three films are in both `EN | ACTION` and `4K | ACTION`, so they are one title with
   two versions.
-- **`run.js`** opens the app in Chromium (Playwright) on port 8080 and runs 82 checks:
+- **`run.js`** opens the app in Chromium (Playwright) on port 8080 and runs 86 checks:
   - The browse page's sections and their order. A genre gathers every language and quality, and a provider's
     category can be in several sections. Every category also appears as the provider sends it, with its count.
   - Moving with the remote: Down from the tabs, Up back to them, and the tile right under the one you were on.
@@ -21,11 +21,13 @@ No real provider is involved.
     - The 4K Only and Language filters, and the message when nothing matches.
     - Sort.
     - Left/Right on the title to the next genre, keeping the filters.
+    - A title's page, then Back to the same cover.
     - Back, then Back again deep in the covers.
   - A collection's page and a provider category's page, which keeps the provider's order.
   - OK held on a provider's category:
     - The menu opens.
     - Hiding the category takes it out of the page and out of its genre.
+  - A title you hide gives no cover to its genre's tile.
   - Adult categories only appear when turned on.
   - The Series tab.
   - No script errors.

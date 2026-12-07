@@ -190,6 +190,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await sleep(300);
   check("header hidden", !(await st()).headShown);
   await shot("5-deep");
+  /* a title's page, then Back: the same cover, still deep in the covers */
+  await key("ArrowRight", 2);
+  const onCard = (await st()).card;
+  await key("Enter");
+  await sleep(600);
+  check("OK on a cover opens its page", await page.evaluate(() => document.getElementById("detail").classList.contains("is-open")));
+  await key("Escape");
+  await sleep(500);
+  s = await st();
+  check("Back from a title's page: the same cover, header still aside", s.cat && s.deep && s.card === onCard && !s.titleFocused && s.chip < 0, { card: s.card, was: onCard, deep: s.deep, title: s.titleFocused });
+  await key("ArrowLeft", 2);
   await key("Escape");
   s = await st();
   check("Back deep in the covers: the first cover, header back", s.cat && !s.deep && s.card === s.caps[0], { cat: s.cat, deep: s.deep, card: s.card });
@@ -254,6 +265,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   await page.evaluate(() => { const c = TV.data.catalog().movies.cats.filter((x) => x.raw === "EN | ACTION")[0]; TV.data.setCatOff(c, false); });
   await sleep(500);
   check("shown again", (await st()).secs[1].tiles[0].n === "24 movies");
+
+  /* a title you hid gives no cover to its genre's tile */
+  const pics = () => page.evaluate(() => Array.from(document.querySelectorAll("#v-movies .vt--art")[0].querySelectorAll(".vt__pic")).map((i) => i.getAttribute("src")));
+  const before = await pics();
+  const shown = await page.evaluate((src) => { const x = TV.data.catalog().movies.items.filter((m) => m.poster === src)[0]; TV.data.setHidden(x, true); return x.title; }, before[0]);
+  await sleep(500);
+  const after = await pics();
+  check("a hidden title's cover leaves its genre's tile", after.length === 2 && after.indexOf(before[0]) < 0, { before, after, hid: shown });
+  await page.evaluate(() => { TV.data.hiddenList().forEach((h) => TV.data.unhide(h.key)); });
+  await sleep(500);
+  check("and comes back with the title", same(await pics(), before));
 
   /* adult categories: only when turned on in Settings */
   await page.evaluate(() => { TV.setPref("showAdult", true); TV.data.rebuild(); });

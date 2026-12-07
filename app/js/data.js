@@ -1249,11 +1249,11 @@
     }
     /* A few of the newest titles with a cover in these categories, for a tile's pictures (no versions grouped: quick) */
     function sampleIn(kind, ids, n) {
-        var part = merged && merged[kind], got = [];
+        var part = merged && merged[kind], got = [], hid = anyHidden();
         if (!part) return got;
         (ids || []).forEach(function (id) {
             var l = part.byCat[id] || [];
-            for (var i = 0; i < l.length && i < 400; i++) if (l[i].poster) got.push(l[i]);
+            for (var i = 0; i < l.length && i < 400; i++) if (l[i].poster && (!hid || !isHidden(l[i]))) got.push(l[i]);      // not a title you hid
         });
         got.sort(function (a, b) { return (b.added || 0) - (a.added || 0); });
         var out = [], keys = {};
