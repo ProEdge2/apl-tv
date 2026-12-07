@@ -1208,5 +1208,7 @@ window.TV_LANG_FR = {
     "Sport": "Sport",
     "Talk Shows": "Talk-shows",
     "Thriller": "Thriller",
-    "Western": "Western"
+    "Western": "Western",
+    /* 1.4.23: the categories on the left, in Live TV and the Guide */
+    "Press Back for all categories": "Appuie sur Retour pour toutes les catégories"
 };

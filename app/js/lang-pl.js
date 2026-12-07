@@ -1230,5 +1230,7 @@ window.TV_LANG_PL = {
     "Soaps & Telenovelas": "Opery mydlane i telenowele",
     "Talk Shows": "Talk-show",
     "Thriller": "Thriller",
-    "Western": "Western"
+    "Western": "Western",
+    /* 1.4.23: the categories on the left, in Live TV and the Guide */
+    "Press Back for all categories": "Naciśnij Wstecz, aby zobaczyć wszystkie kategorie"
 };
