@@ -1165,5 +1165,7 @@ window.TV_LANG_FR = {
     /* Screen off on LG (#49), a playlist's user agent */
     "Turn the Screen Off": "Éteindre l'écran",
     "User Agent": "User agent",
-    "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "Le nom qu'APL TV donne au serveur de ton fournisseur, pour ses listes et ses flux. Vide : automatique (APL TV essaie les noms des lecteurs si le serveur le refuse)."
+    "The name APL TV gives your provider's server, for its lists and its streams. Empty: automatic (APL TV tries the names players use if the server refuses it).": "Le nom qu'APL TV donne au serveur de ton fournisseur, pour ses listes et ses flux. Vide : automatique (APL TV essaie les noms des lecteurs si le serveur le refuse).",
+    /* 1.4.19: a series opened before its episodes are known */
+    "This series has no episodes yet.": "Cette série n'a pas encore d'épisodes."
 };

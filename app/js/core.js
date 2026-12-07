@@ -143,6 +143,10 @@
     /* Light Mode (Settings > Display): Automatic (the device's memory, TV.LOW_RAM), On (a TV that lags with 2 GB), Off */
     TV.SMALL = TV.ANDROID && (TV.pref("lightMode") === "on" || (TV.pref("lightMode") !== "off" && TV.LOW_RAM));
     try { if (TV.ANDROID && global.APLAndroid.light) global.APLAndroid.light(TV.SMALL); } catch (e) {}     // Helper.java, Player.java
+    /* A device with room to spare (an NVIDIA SHIELD, a PC): covers and small updates are put on the screen sooner and
+       more at a time while you move (js/nav.js TV.later, js/ui.js Grid), and the covers coming next fetched ahead.
+       The pace for the others (a Samsung, a Fire TV Stick) stays the one measured on them. */
+    TV.FAST = !TV.SMALL && (TV.PREVIEW || (function () { try { return TV.ANDROID && !!global.APLAndroid.isShield && global.APLAndroid.isShield(); } catch (e) { return false; } })());
     /* Light Mode, the first time: the TV guide (and its tab) and the animations off. The guide is the heaviest work after
        the playlist: its file read and kept, the public guides of several countries. Settings turns both on again, and
        that choice stays. Light Mode left: what it turned off comes back. */

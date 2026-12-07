@@ -685,9 +685,10 @@
        smallest picture with it (720x408 while it says 5.6 Mb/s). When the picture shown is well below the master's best,
        it is opened again through the helper's copy with the best picture only, its sound kept (/hls/best: seen on the
        M8, 1920x1080 with the sound); remembered for that link. A helper from before 1.4.17 can't: left as it is. */
+    /* Not on Android: ExoPlayer chooses the picture by itself with the sound apart, and its helper has no /hls/best */
     var bestOf = {}, bestTried = {};
     function bestPicture(url, opts, h, my, ms) {
-        if (!useAv || opts._best || adaptiveKind(url) !== "m3u8" || bestTried[url] || !TV.helper || !TV.helper.best) return;
+        if (!useAv || TV.ANDROID || opts._best || adaptiveKind(url) !== "m3u8" || bestTried[url] || !TV.helper || !TV.helper.best) return;
         bestTried[url] = 1;
         TV.http(url, { timeout: 6000 }).then(function (r) {
             var t = r && r.status >= 200 && r.status < 300 ? String(r.text || "") : "";

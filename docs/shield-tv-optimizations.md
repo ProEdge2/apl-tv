@@ -10,6 +10,12 @@
 - **Settings › Display › Android TV Home Shortcuts › Show on Home** adds Last Channel and Continue Watching on launchers that support Android TV's Home channels. Confirm the Android TV launcher prompt.
 - Media3 1.11.1 needs the new APK and raises the minimum Android version to 6.0 (API 23). The measurements below still need a physical SHIELD, especially for HDMI mode switching and receiver passthrough.
 
+### Available in APL TV 1.4.19
+
+- **A title's page opens complete.** The Xtream server's answer for a movie or a series (plot, length, seasons and episodes) is kept on the device (IndexedDB, the last 400 titles, 30 days). The page draws from it at once, and asks the server again in the background when the copy is older than 10 minutes. It's redrawn only if the answer changed, and you stay on the season you picked. Resting on a cover for half a second fetches its page ahead, one title at a time. A series opened for the first time shows **Play** right away; pressed before the episodes arrive, it says *Loading…* and plays as soon as they do. (`js/data.js` `titleInfo`, `infoAhead`; `js/detail.js`)
+- **Covers ahead on SHIELD (`TV.FAST`).** In Movies and Series, the covers of the next four rows are fetched while you move (three at a time, low priority), and rows build their next screen of covers. Pictures that arrive are drawn after 70 ms of stillness instead of 220, 14 per frame instead of 6. Other devices keep their measured pace. In the PC preview, eight rows down at a press every 250 ms: covers on screen at once instead of about 0.3 s after stopping. (`js/ui.js`, `js/nav.js`)
+- **Upstream merged:** Knikt/APL-TV 1.4.17 (replay that goes back days, TMDB in your language, 1080p for HLS with separate sound, titles and remakes told apart). Its Samsung-only "best picture" HLS path is skipped on Android, where ExoPlayer chooses the picture itself.
+
 The goal is to make watching on a SHIELD as smooth and as quick as possible: channels and movies that start fast,
 judder-free motion, and a UI that stays fluid over the video. This document collects what the code does today,
 what current documentation and other players say, and what to change, ranked by impact.
