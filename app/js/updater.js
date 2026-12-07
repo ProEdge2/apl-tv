@@ -25,7 +25,8 @@
     var busy = false;
     /* What the last check found, for Settings › Updates: an update downloaded and waiting for its restart (ready), or
        one that needs the new .apk / .ipk / Setup (needs) */
-    var ready = null, needs = null;
+    var ready = null, needs = null, watchers = [];
+    function changed() { watchers.forEach(function (f) { try { f(); } catch (e) { TV.log("updater watch: " + e.message); } }); }
     function raw() { return global.TV_UPDATE_RAW || U.RAW; }      // a test build may point elsewhere (dev.local.js)
 
     function getText(url) {
@@ -69,6 +70,7 @@
             if (prev && prev.bad && prev.version === v.version && !manual) return;
             if (loader > U.LOADER || (reinstall && U.cmp(reinstall, U.installed) > 0)) {
                 needs = { version: v.version, apk: TV.ANDROID && global.TV_UPDATE_APK ? String(global.TV_UPDATE_APK) : "" };
+                changed();
                 if (manual || TV.pref("updateNotified") !== v.version) {
                     TV.setPref("updateNotified", v.version);
                     // a test build (make-android.py --update-from) says where its own .apk is
@@ -84,6 +86,7 @@
             return Promise.all(paths.map(function (p) { return getText(raw() + p).then(function (t) { files[p] = t; }); })).then(function () {
                 save({ version: v.version, loader: loader, scripts: v.scripts, styles: v.styles, body: v.body || null, files: files, at: Date.now() });
                 ready = { version: v.version, notes: v.notes || "" };
+                changed();
                 TV.log("update " + v.version + " downloaded");
                 TV.toast(v.notes ? T("APL TV {v} is ready: {notes}", { v: v.version, notes: v.notes }) : T("APL TV {v} is ready", { v: v.version }));
                 restartWhenIdle();
@@ -124,6 +127,7 @@
     setInterval(auto, 6 * 3600 * 1000);
 
     TV.updater = { check: check, reset: reset, install: install, ready: function () { return ready; }, needs: function () { return needs; },
+                   watch: function (f) { watchers.push(f); },
                    running: function () { return U.running; },
                    installed: function () { return U.installed; }, fromBundle: function () { return U.fromBundle; } };
 })(window);

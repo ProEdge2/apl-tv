@@ -215,7 +215,9 @@
         rows.push({ label: T("Check for Updates"), icon: "refresh", run: function () {
             if (!TV.updater) return;
             var had = TV.updater.ready(), at = nav ? nav.index : 0;
+            asking = true;
             TV.updater.check(true).then(function () {
+                asking = false;
                 var now = TV.updater.ready();
                 if (visible && pages.length === 1 && (now !== had || TV.updater.needs())) redraw(now && now !== had ? at + 1 : at);
             });
@@ -1150,9 +1152,15 @@
     function applyMotion() { document.body.classList.toggle("reduce-motion", !TV.pref("motion")); }
     applyMotion();
 
+    /* An update the automatic check downloads (or finds) while Settings is open shows at once, ready to install;
+       a check asked with Check for Updates draws the page itself, when it is done */
+    var asking = false, watching = false;
+    function updaterChanged() { if (!asking && visible && pages.length === 1) redraw(nav ? nav.index : 0); }
+
     var view = {
         show: function () {
             if (!root) build();
+            if (!watching && TV.updater && TV.updater.watch) { watching = true; TV.updater.watch(updaterChanged); }
             visible = true;
             TV.bg("", "dark");
             if (!pages.length) pages = [mainPage()];
