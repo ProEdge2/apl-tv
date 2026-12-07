@@ -1,8 +1,8 @@
 {
- "version": "1.4.21",
+ "version": "1.4.22",
  "loader": 1,
  "reinstall": "1.0.1",
- "notes": "A new Movies and Series page: your lists, genres, services and collections, quality and countries as big tiles, with every category from your provider below; a category's page has Left/Right to the next one, Sort, 4K Only and Language.",
+ "notes": "A movie or an episode played again after a pause of a few minutes goes on at once, instead of loading the stream again. 1.4.21 brought the new Movies and Series pages.",
  "platforms": {
   "tizen": {
    "reinstall": "1.0.1"

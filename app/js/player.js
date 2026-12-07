@@ -441,7 +441,10 @@
         return video && !video.paused ? "PLAYING" : "PAUSED";
     }
     function pause() { userPaused = true; try { if (useAv) av.pause(); else video.pause(); } catch (e) {} }
-    function resume() { userPaused = false; try { if (useAv) av.play(); else video.play(); } catch (e) {} }
+    /* Played again after a pause: the watchdog's clock starts again too. Paused for minutes, the last picture and a
+       spinner left from the pause were that old, and the first check after OK took the pause for a frozen picture:
+       "no picture for 180 s", and the video was opened again where it was (the SHIELD: a long reload for nothing) */
+    function resume() { userPaused = false; tickAt = Date.now(); bufAt = 0; try { if (useAv) av.play(); else video.play(); } catch (e) {} }
     function toggle() { if (state() === "PLAYING") { pause(); return false; } resume(); return true; }
     function position() { return lastTime / 1000; }
     function duration() {
